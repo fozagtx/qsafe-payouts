@@ -1,4 +1,27 @@
-import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
+import { treasuryAbi, factoryAbi } from "@aevum-kit/aevum";
+import { BaseError, ContractFunctionRevertedError, decodeErrorResult, UserRejectedRequestError, type Hex } from "viem";
+
+/**
+ * The contract error name behind any revert, however the wallet or RPC wrapped it.
+ * Some wallets hand back only the raw 4-byte selector ("custom error 0x3849e562"); this decodes it too.
+ */
+export function revertName(error: unknown): string | null {
+  if (error instanceof BaseError) {
+    const rev = error.walk((e) => e instanceof ContractFunctionRevertedError);
+    if (rev instanceof ContractFunctionRevertedError && rev.data?.errorName) return rev.data.errorName;
+  }
+  const text = error instanceof Error ? fullMessage(error) : String(error);
+  for (const m of text.matchAll(/0x[0-9a-fA-F]{8}(?![0-9a-fA-F])/g)) {
+    for (const abi of [treasuryAbi, factoryAbi]) {
+      try {
+        return decodeErrorResult({ abi, data: m[0] as Hex }).errorName;
+      } catch {
+        // Not this ABI's error.
+      }
+    }
+  }
+  return null;
+}
 
 /** Turns wallet / RPC / revert errors into one sentence a user can act on. */
 export function explain(error: unknown): string {
@@ -8,18 +31,18 @@ export function explain(error: unknown): string {
   if (dup) return `Your wallet already has a network ("${dup[1]}") using the same RPC address. Edit or remove that network in your wallet, then try again.`;
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError)) return "You cancelled the request in your wallet. Nothing was sent.";
+    const named = revertName(error);
+    if (named && named in CONTRACT_ERRORS) return CONTRACT_ERRORS[named];
     const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError) {
-      const name = revert.data?.errorName;
-      if (name && name in CONTRACT_ERRORS) return CONTRACT_ERRORS[name];
       const reason = revert.reason ?? "";
-      if (/invalid signature/i.test(reason)) return "The signature doesn't match this order or amount. Sign again.";
+      if (/invalid signature/i.test(reason)) return "The signature doesn't match this payout. Sign again.";
       if (/expired/i.test(reason)) return "Your signature expired before it was submitted. Nothing was charged. Sign again.";
-      if (/exceeds balance|insufficient/i.test(reason)) return "Not enough tUSD8 in your wallet for this order.";
-      if (/allowance/i.test(reason)) return "The approval is lower than the order total. Approve again.";
+      if (/exceeds balance|insufficient/i.test(reason)) return "Not enough tUSD8 for this.";
+      if (/allowance/i.test(reason)) return "The token approval is too low. Approve again.";
       if (reason) return reason;
     }
-    if (/insufficient funds/i.test(error.message)) return "Not enough tQDAY for gas. Get some from the faucet, or use Gasless mode.";
+    if (/insufficient funds/i.test(error.message)) return "Not enough tQDAY for gas. Get some free at faucet.qday.info.";
     return error.shortMessage;
   }
   return error.message;

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { isAddress, parseUnits, type Address, type Hash } from "viem";
+import { formatUnits, isAddress, parseUnits, type Address, type Hash } from "viem";
 import { useAccount, useConfig } from "wagmi";
 import { waitForTransactionReceipt } from "wagmi/actions";
 import type { Payout } from "@qsafe/hashsig";
@@ -47,13 +47,20 @@ function Payouts() {
   const { address, isConnected, chainId } = useAccount();
   const onChain = isConnected && chainId === net.chain.id;
   const { address: treasury, state: s, refetch } = useTreasury();
+  // Start with the most this treasury allows right now, so the first payout never trips a limit.
+  const suggested = s ? [s.perPayoutCap, s.availableToday, s.balance].reduce((a, b) => (b < a ? b : a)) : 0n;
   const events = useTreasuryEvents();
   const payees = payeesFrom(events.data?.logs);
   const token = useToken();
   const isOwner = Boolean(s && address && s.owner.toLowerCase() === address.toLowerCase());
 
   const [payee, setPayee] = useState<string>("");
-  const [amount, setAmount] = useState("5");
+  const [amount, setAmount] = useState("");
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!touched && suggested > 0n) setAmount(formatUnits(suggested, token.decimals));
+  }, [touched, suggested, token.decimals]);
+
   const [memo, setMemo] = useState("");
   const [payout, setPayout] = useState<Payout | null>(null);
   const [phase, setPhase] = useState<Phase>("edit");
@@ -122,7 +129,7 @@ function Payouts() {
 
   async function submit(req: RelayRequest) {
     setStep(2);
-    const h = await relay(req);
+    const h = await relay(req, treasury!);
     setHash(h);
     setStep(3);
     const r = await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
@@ -232,7 +239,10 @@ function Payouts() {
           <div className="form-row">
             <label className="field">
               Amount ({token.symbol})
-              <input inputMode="decimal" value={amount} disabled={phase !== "edit"} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+              <input inputMode="decimal" value={amount} disabled={phase !== "edit"} onChange={(e) => {
+                  setTouched(true);
+                  setAmount(e.target.value.replace(/[^\d.]/g, ""));
+                }} />
             </label>
             <label className="field">
               Memo (kept in this browser)

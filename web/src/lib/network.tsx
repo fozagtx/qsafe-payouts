@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { useAccount, useSwitchChain } from "wagmi";
+import { factoryAbi } from "@aevum-kit/aevum";
+import type { Address } from "viem";
+import { useAccount, useReadContract, useSwitchChain } from "wagmi";
 import { defaultNetwork, networkByChainId, networkByKey, type Network, type NetworkKey } from "./env";
 import { explain } from "./errors";
 
@@ -16,6 +18,14 @@ interface NetworkState {
   switchingTo: Network | null;
   /** Why the last switch failed, in plain words. */
   switchError: string | null;
+  /** The shared demo treasury from the deploy (env), if any. */
+  demo?: Address;
+  /** Treasuries the connected wallet created with the factory on this network. */
+  mine: Address[];
+  /** True while the app shows the shared demo treasury rather than one of yours. */
+  isDemo: boolean;
+  /** Show this treasury everywhere (null = the demo). Remembered per network. */
+  chooseTreasury: (a: Address | null) => void;
 }
 
 const NetworkContext = createContext<NetworkState | null>(null);
@@ -84,9 +94,46 @@ export function NetworkProvider({ children }: { children: ReactNode }) {
     [chainId, isConnected, switchChainAsync],
   );
 
-  const net = networkByKey(key) ?? defaultNetwork;
+  const base = networkByKey(key) ?? defaultNetwork;
+  const { address } = useAccount();
+  const owned = useReadContract({
+    address: base.factory, abi: factoryAbi, functionName: "treasuriesOf", args: address ? [address] : undefined, chainId: base.chain.id,
+    query: { enabled: Boolean(base.factory && address), refetchInterval: 15_000 },
+  });
+  const mine = (owned.data ?? []) as Address[];
+
+  const activeKey = `qsafe:active:${base.chain.id}`;
+  const [chosen, setChosen] = useState<Address | null>(null);
+  useEffect(() => {
+    try {
+      setChosen((localStorage.getItem(activeKey) as Address | null) || null);
+    } catch {
+      setChosen(null);
+    }
+  }, [activeKey]);
+  const chooseTreasury = useCallback(
+    (a: Address | null) => {
+      setChosen(a);
+      try {
+        if (a) localStorage.setItem(activeKey, a);
+        else localStorage.removeItem(activeKey);
+      } catch {
+        // Not remembering is fine.
+      }
+    },
+    [activeKey],
+  );
+
+  // Your own treasury wins once you have one; otherwise the shared demo.
+  const active = chosen ?? (mine.length ? mine[mine.length - 1] : undefined) ?? base.treasury;
+  const net: Network = { ...base, treasury: active };
+  const isDemo = Boolean(active && base.treasury && active.toLowerCase() === base.treasury.toLowerCase());
   return (
-    <NetworkContext.Provider value={{ net, select: (k) => void select(k), switchingTo, switchError }}>{children}</NetworkContext.Provider>
+    <NetworkContext.Provider
+      value={{ net, select: (k) => void select(k), switchingTo, switchError, demo: base.treasury, mine, isDemo, chooseTreasury }}
+    >
+      {children}
+    </NetworkContext.Provider>
   );
 }
 

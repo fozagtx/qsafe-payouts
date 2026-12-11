@@ -4,9 +4,10 @@ pragma solidity ^0.8.24;
 import {Script, console} from "forge-std/Script.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {QSafeTreasury} from "../src/QSafeTreasury.sol";
+import {QSafeFactory} from "../src/QSafeFactory.sol";
 import {MockUSD8} from "../src/mocks/MockUSD8.sol";
 
-/// @notice Deploys QSafeTreasury with the key tree root written by `make keygen`
+/// @notice Deploys QSafeFactory (so anyone can create a treasury from the app), then the demo QSafeTreasury with the key tree root written by `make keygen`
 ///         (contracts/deploy-params.json: root, pubSeed, perPayoutCap, dailyCap, expiresAt).
 ///   - Aevum testnet and `make fork`: uses the real tUSD8.
 ///   - `make anvil` (chain 31337) only: deploys MockUSD8 first and mints 1,000 to the deployer.
@@ -20,7 +21,7 @@ contract Deploy is Script {
     uint256 constant FORK_CHAIN = 440050;
     string constant ANVIL_MNEMONIC = "test test test test test test test test test test test junk";
 
-    function run() external returns (QSafeTreasury treasury, address token) {
+    function run() external returns (QSafeTreasury treasury, address token, QSafeFactory factory) {
         string memory json = vm.readFile(string.concat(vm.projectRoot(), "/deploy-params.json"));
         bytes32 root = vm.parseJsonBytes32(json, ".root");
         bytes32 pubSeed = vm.parseJsonBytes32(json, ".pubSeed");
@@ -42,13 +43,18 @@ contract Deploy is Script {
             mock.mint(deployer, 1_000e6);
             token = address(mock);
         }
-        treasury = new QSafeTreasury(IERC20(token), owner, root, pubSeed, perPayoutCap, dailyCap, expiresAt);
+        factory = new QSafeFactory(IERC20(token));
+        // Through the factory when the deployer is the owner, so the relayer recognises it like any user's treasury.
+        treasury = owner == deployer
+            ? QSafeTreasury(factory.create(root, pubSeed, perPayoutCap, dailyCap, expiresAt))
+            : new QSafeTreasury(IERC20(token), owner, root, pubSeed, perPayoutCap, dailyCap, expiresAt);
         vm.stopBroadcast();
 
         console.log("chainId     ", block.chainid);
         console.log("block       ", block.number);
         console.log("token       ", token);
         console.log("owner       ", owner);
+        console.log("QSafeFactory ", address(factory));
         console.log("QSafeTreasury", address(treasury));
     }
 

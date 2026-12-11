@@ -10,6 +10,8 @@ export interface Network {
   chain: Chain;
   /** Your QSafeTreasury on this network, if you deployed one. */
   treasury?: Address;
+  /** QSafeFactory: lets anyone create their own treasury from the app. */
+  factory?: Address;
   /** Only scan events from this block onward on the Activity page. */
   deployBlock?: bigint;
   /** Explorer links only make sense on the real testnet. */
@@ -26,6 +28,7 @@ const all: Record<NetworkKey, Network> = {
     label: "Aevum testnet",
     chain: aevumTestnet,
     treasury: address(process.env.NEXT_PUBLIC_TREASURY_AEVUM),
+    factory: address(process.env.NEXT_PUBLIC_FACTORY_AEVUM),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
     hasExplorer: true,
   },
@@ -34,6 +37,7 @@ const all: Record<NetworkKey, Network> = {
     label: "Local fork",
     chain: aevumFork,
     treasury: address(process.env.NEXT_PUBLIC_TREASURY_FORK),
+    factory: address(process.env.NEXT_PUBLIC_FACTORY_FORK),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_FORK),
     hasExplorer: false,
   },
@@ -42,6 +46,7 @@ const all: Record<NetworkKey, Network> = {
     label: "Local anvil",
     chain: localAnvil,
     treasury: address(process.env.NEXT_PUBLIC_TREASURY_LOCAL),
+    factory: address(process.env.NEXT_PUBLIC_FACTORY_LOCAL),
     deployBlock: undefined,
     hasExplorer: false,
   },

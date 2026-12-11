@@ -89,11 +89,11 @@ export function pendingLeaf(req: RelayRequest): number {
 }
 
 /** Hands a signed request to the relayer, which simulates it and pays the gas. */
-export async function relay(req: RelayRequest): Promise<Hash> {
+export async function relay(req: RelayRequest, treasury: Address): Promise<Hash> {
   const res = await fetch("/api/relay", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
+    body: JSON.stringify({ ...req, treasury }),
   });
   const data = (await res.json()) as { hash?: Hash; error?: string };
   if (!res.ok || !data.hash) throw new Error(data.error ?? "The relayer didn't accept the request.");

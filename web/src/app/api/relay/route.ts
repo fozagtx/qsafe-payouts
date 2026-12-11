@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BaseError, createPublicClient, createWalletClient, http, isAddress, isHex, type Hash, type Hex } from "viem";
-import { treasuryAbi } from "@aevum-kit/aevum";
+import { factoryAbi, treasuryAbi } from "@aevum-kit/aevum";
 import { wotsArg, type WotsSig } from "@qsafe/hashsig";
 import { defaultNetwork, networkByChainId, type Network } from "@/lib/env";
 import { explain } from "@/lib/errors";
@@ -14,7 +14,7 @@ import {
  *
  * It holds no authority of its own: every call it forwards is checked on-chain against the owner's
  * ECDSA signature AND a WOTS+ signature under the stored Merkle root. The rails only protect its gas:
- *  1. Only YOUR treasury, only executePayout / setPayee / setLimits / rotateRoot. Never arbitrary calls.
+ *  1. Only QSafe treasuries (the demo one, or one QSafeFactory created), only executePayout / setPayee / setLimits / rotateRoot. Never arbitrary calls.
  *  2. Well-formed signatures only (67 WOTS+ values, 4 proof hashes).
  *  3. One submission per treasury nonce at a time.
  *  4. Simulated first, so a bad signature or a policy breach costs nothing.
@@ -50,7 +50,7 @@ function parseAuth(v: unknown) {
 export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
   const account = net ? usable(relayer(), net) : undefined;
-  return NextResponse.json({ enabled: Boolean(account && net?.treasury), relayer: account?.address ?? null });
+  return NextResponse.json({ enabled: Boolean(account && (net?.treasury || net?.factory)), relayer: account?.address ?? null });
 }
 
 export async function POST(req: Request) {
@@ -66,18 +66,28 @@ export async function POST(req: Request) {
   const net = networkFor(body.chainId);
   if (!net) return fail("This network isn't enabled in the app.");
   const account = usable(relayer(), net);
-  const treasury = net.treasury;
-  if (!account || !treasury) {
+  if (!account || !(net.treasury || net.factory)) {
     return fail(
       isDev
-        ? `Gasless mode is off on ${net.label}. Set RELAYER_PRIVATE_KEY (not an anvil key, except on local chains) and NEXT_PUBLIC_TREASURY_${net.key.toUpperCase()} in web/.env.local.`
-        : "The relayer isn't available right now.",
+        ? `Gasless mode is off on ${net.label}. Set RELAYER_PRIVATE_KEY (not an anvil key, except on local chains) and NEXT_PUBLIC_FACTORY_${net.key.toUpperCase()} in web/.env.local.`
+        : "Gasless payouts aren't available right now.",
       503,
     );
   }
 
   const transport = http();
   const client = createPublicClient({ chain: net.chain, transport });
+
+  // Only QSafe treasuries: the demo one from the deploy, or one our factory created. Never an arbitrary contract.
+  const wanted = typeof body.treasury === "string" && isAddress(body.treasury) ? body.treasury : net.treasury;
+  if (!wanted) return fail("Which treasury? None was given.");
+  const isDemo = Boolean(net.treasury && wanted.toLowerCase() === net.treasury.toLowerCase());
+  const fromFactory =
+    !isDemo && net.factory
+      ? await client.readContract({ address: net.factory, abi: factoryAbi, functionName: "isTreasury", args: [wanted] }).catch(() => false)
+      : false;
+  if (!isDemo && !fromFactory) return fail("That address isn't a QSafe treasury, so the relayer won't pay gas for it.", 403);
+  const treasury = wanted;
   const wallet = createWalletClient({ account, chain: net.chain, transport });
   const base = { account, address: treasury, abi: treasuryAbi } as const;
 

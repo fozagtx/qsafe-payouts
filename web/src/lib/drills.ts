@@ -11,6 +11,9 @@ export interface AttackResult {
   amount: string;
   ecdsaSigner: Address;
   leafIndex: number;
+  /** Treasury balance (raw token units) read before sending and after the block. Proof nothing moved. */
+  balanceBefore?: string;
+  balanceAfter?: string;
 }
 
 const drillsKey = (chainId: number, treasury: string) => `qsafe:drills:${chainId}:${treasury.toLowerCase()}`;

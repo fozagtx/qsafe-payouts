@@ -101,7 +101,7 @@ export default function SetupPage() {
     try {
       const req = await build();
       savePending(req, treasury);
-      const hash = await relay(req);
+      const hash = await relay(req, treasury);
       setMsg({ kind: "warn", text: "Submitted. Waiting for the block…", hash });
       const r = await waitForTransactionReceipt(config, { hash, chainId: net.chain.id });
       if (r.status !== "success") throw new Error("The transaction reverted on chain.");

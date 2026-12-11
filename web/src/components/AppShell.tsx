@@ -17,6 +17,7 @@ const I = {
   list: "M4 6h16M4 12h16M4 18h10",
   docs: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
   collapse: "M15 6l-6 6 6 6",
+  plus: "M12 5v14M5 12h14",
 };
 
 function Icon({ d }: { d: string }) {
@@ -28,7 +29,13 @@ function Icon({ d }: { d: string }) {
 }
 
 const GROUPS: { title: string; items: { href: string; label: string; icon: string; match?: string[] }[] }[] = [
-  { title: "", items: [{ href: "/dashboard", label: "Treasury", icon: I.home }] },
+  {
+    title: "",
+    items: [
+      { href: "/dashboard", label: "Treasury", icon: I.home },
+      { href: "/create", label: "Create treasury", icon: I.plus },
+    ],
+  },
   {
     title: "Operate",
     items: [
@@ -48,6 +55,7 @@ const GROUPS: { title: string; items: { href: string; label: string; icon: strin
 
 const TITLES: [string, string][] = [
   ["/dashboard", "Treasury"],
+  ["/create", "Create treasury"],
   ["/payouts", "Payouts"],
   ["/receipts", "Receipt"],
   ["/setup", "Keys & policy"],
@@ -63,7 +71,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isConnected, chainId } = useAccount();
-  const { net, select, switchingTo, switchError } = useNetwork();
+  const { net, select, switchingTo, switchError, demo, mine, chooseTreasury } = useNetwork();
+  const choices = [...mine.map((a, i) => ({ a, label: `My treasury${mine.length > 1 ? ` ${i + 1}` : ""}` })), ...(demo ? [{ a: demo, label: "Demo treasury" }] : [])];
   const wrongNetwork = isConnected && chainId !== net.chain.id && !switchingTo;
 
   useEffect(() => setCollapsed(localStorage.getItem(KEY) === "1"), []);
@@ -108,6 +117,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="side-foot">
+          {choices.length > 1 && (
+            <label className="side-pick">
+              <span className="sr-only">Treasury shown</span>
+              <select value={net.treasury ?? ""} onChange={(e) => chooseTreasury(e.target.value as `0x${string}`)} aria-label="Treasury shown">
+                {choices.map((c) => (
+                  <option key={c.a} value={c.a}>
+                    {c.label} · {c.a.slice(0, 6)}…{c.a.slice(-4)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {networks.length > 1 ? (
             networks.map((n) => (
               <button

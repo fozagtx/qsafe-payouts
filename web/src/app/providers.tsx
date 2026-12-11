@@ -3,10 +3,10 @@
 import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { WagmiProvider } from "wagmi";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAccount, useConnect, WagmiProvider } from "wagmi";
 import { NetworkProvider, useNetwork } from "@/lib/network";
-import { wagmiConfig } from "@/lib/wagmi";
+import { e2e, wagmiConfig } from "@/lib/wagmi";
 
 // RainbowKit in the paper/ink palette: ink buttons, pill radius, Geist.
 const theme = lightTheme({ accentColor: "#191919", accentColorForeground: "#fbfaf5", borderRadius: "large", fontStack: "system" });
@@ -25,12 +25,24 @@ function RainbowKit({ children }: { children: ReactNode }) {
   );
 }
 
+/** Browser tests: connect the mock wallet on load (only exists when `e2e` is on, see lib/wagmi.ts). */
+function E2EConnect() {
+  const { isConnected } = useAccount();
+  const { connect, connectors } = useConnect();
+  useEffect(() => {
+    const m = connectors.find((c) => c.id === "mock");
+    if (m && !isConnected) connect({ connector: m });
+  }, [connect, connectors, isConnected]);
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <NetworkProvider>
+          {e2e && <E2EConnect />}
           <RainbowKit>{children}</RainbowKit>
         </NetworkProvider>
       </QueryClientProvider>
