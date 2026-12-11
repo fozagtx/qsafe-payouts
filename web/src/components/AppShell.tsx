@@ -3,7 +3,7 @@
 import { ConnectButton, useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import { Mark } from "@/components/Mark";
 import { networks } from "@/lib/env";
@@ -209,6 +209,13 @@ function WalletGate({ children }: { children: ReactNode }) {
   const { openConnectModal } = useConnectModal();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (mounted && status === "disconnected" && openConnectModal && !asked.current) {
+      asked.current = true;
+      openConnectModal();
+    }
+  }, [mounted, status, openConnectModal]);
   if (!mounted || status === "reconnecting" || status === "connecting") return <div className="gate" aria-busy="true" />;
   if (status === "connected") return <>{children}</>;
   return (

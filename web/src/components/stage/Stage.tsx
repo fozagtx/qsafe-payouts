@@ -1,6 +1,5 @@
 "use client";
 
-import type Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Mark } from "@/components/Mark";
@@ -134,24 +133,6 @@ export function Stage({ d }: { d: StageData }) {
     };
     measure();
     addEventListener("resize", measure);
-
-    // Smooth scrolling comes from the site-wide Lenis instance (SmoothScroll); this only steers it.
-    const getLenis = () => (window as unknown as { __lenis?: Lenis }).__lenis;
-
-    // Magnetic settle: drift to the nearest scene's hold, only when already close.
-    let idle: ReturnType<typeof setTimeout> | undefined;
-    const settle = () => {
-      clearTimeout(idle);
-      idle = setTimeout(() => {
-        const y = scrollY;
-        const anchors = SCENES.map((s) => scrollerTop + s.hold[0] * f * vh);
-        const near = anchors.reduce((p, c) => (Math.abs(c - y) < Math.abs(p - y) ? c : p));
-        if (y > scrollerTop && y < scrollerTop + LENGTH * f * vh && Math.abs(near - y) < vh * 0.28 && Math.abs(near - y) > 2) {
-          getLenis()?.scrollTo(near, { duration: 0.6, easing: (t) => 1 - Math.pow(1 - t, 3) });
-        }
-      }, 140);
-    };
-    if (!reduce) addEventListener("scroll", settle, { passive: true });
 
     // Reveal system for the blocks after the stage.
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), {
@@ -318,11 +299,9 @@ export function Stage({ d }: { d: StageData }) {
 
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(idle);
       removeEventListener("resize", measure);
       io.disconnect();
       ctaIo.disconnect();
-      removeEventListener("scroll", settle);
       html.classList.remove("st-on", "rv-on");
     };
   }, []);
