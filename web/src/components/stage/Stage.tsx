@@ -1,6 +1,6 @@
 "use client";
 
-import Lenis from "lenis";
+import type Lenis from "lenis";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Mark } from "@/components/Mark";
@@ -135,7 +135,8 @@ export function Stage({ d }: { d: StageData }) {
     measure();
     addEventListener("resize", measure);
 
-    const lenis = reduce ? null : new Lenis({ lerp: 0.11, smoothWheel: true });
+    // Smooth scrolling comes from the site-wide Lenis instance (SmoothScroll); this only steers it.
+    const getLenis = () => (window as unknown as { __lenis?: Lenis }).__lenis;
 
     // Magnetic settle: drift to the nearest scene's hold, only when already close.
     let idle: ReturnType<typeof setTimeout> | undefined;
@@ -146,11 +147,11 @@ export function Stage({ d }: { d: StageData }) {
         const anchors = SCENES.map((s) => scrollerTop + s.hold[0] * f * vh);
         const near = anchors.reduce((p, c) => (Math.abs(c - y) < Math.abs(p - y) ? c : p));
         if (y > scrollerTop && y < scrollerTop + LENGTH * f * vh && Math.abs(near - y) < vh * 0.28 && Math.abs(near - y) > 2) {
-          lenis?.scrollTo(near, { duration: 0.6, easing: (t) => 1 - Math.pow(1 - t, 3) });
+          getLenis()?.scrollTo(near, { duration: 0.6, easing: (t) => 1 - Math.pow(1 - t, 3) });
         }
       }, 140);
     };
-    lenis?.on("scroll", settle);
+    if (!reduce) addEventListener("scroll", settle, { passive: true });
 
     // Reveal system for the blocks after the stage.
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), {
@@ -232,7 +233,6 @@ export function Stage({ d }: { d: StageData }) {
 
     let lastY = scrollY, shown = false, raf = 0;
     const frame = (t: number) => {
-      lenis?.raf(t);
       const y = scrollY;
       const s = Math.max(0, (y - scrollerTop) / vh);
 
@@ -257,7 +257,7 @@ export function Stage({ d }: { d: StageData }) {
       scrubSteps.forEach((n, i) => {
         const o = map(p, 0.74 + i * 0.05, 0.8 + i * 0.05);
         n.style.opacity = o.toFixed(3);
-        n.style.visibility = o < 0.01 ? "hidden" : "visible";
+        n.style.visibility = o < 0.01 ? "hidden" : "inherit";
         n.style.translate = reduce ? "0px 0px" : `0px ${((1 - o) * 18).toFixed(1)}px`;
       });
 
@@ -272,12 +272,12 @@ export function Stage({ d }: { d: StageData }) {
       beatCopies.forEach((n, i) => {
         const o = i === bi ? Math.min(inT, outT) : 0;
         n.style.opacity = o.toFixed(3);
-        n.style.visibility = o < 0.01 ? "hidden" : "visible";
+        n.style.visibility = o < 0.01 ? "hidden" : "inherit";
         n.style.translate = reduce ? "0px 0px" : `0px ${((1 - inT) * 28 - (1 - outT) * 28).toFixed(1)}px`;
       });
       beatFaces.forEach((n, i) => {
         const on = i === bi;
-        n.style.visibility = on ? "visible" : "hidden";
+        n.style.visibility = on ? "inherit" : "hidden";
         n.style.opacity = on ? "1" : "0";
         n.querySelectorAll<HTMLElement>(".st-chip").forEach((c, j) => {
           const o = on ? Math.min(map(bt, 0.1 + j * 0.06, 0.2 + j * 0.06), outT) : 0;
@@ -322,7 +322,7 @@ export function Stage({ d }: { d: StageData }) {
       removeEventListener("resize", measure);
       io.disconnect();
       ctaIo.disconnect();
-      lenis?.destroy();
+      removeEventListener("scroll", settle);
       html.classList.remove("st-on", "rv-on");
     };
   }, []);
@@ -367,7 +367,7 @@ export function Stage({ d }: { d: StageData }) {
                   math quantum computers can&apos;t shortcut.
                 </p>
                 <div className="st-hero-cta">
-                  <Link href="/drill" className="st-btn">See the protection work</Link>
+                  <OpenAppButton className="st-btn">Open app</OpenAppButton>
                   <Link href="/create" className="st-btn st-btn--ghost">Create your treasury</Link>
                 </div>
                 {d.live && (

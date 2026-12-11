@@ -174,7 +174,7 @@ html.lenis, html.lenis body { height: auto; }
 .st-beat-face { position: absolute; inset: 20px 22px; }
 .st-beat-face:first-child { position: relative; inset: auto; }
 .st-on .st-beat-face { visibility: hidden; }
-.st-on .st-beat-face:first-child { visibility: visible; }
+.st-on .st-beat-face:first-child { visibility: inherit; }
 
 /* device */
 .st-device-scene { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; padding: 0 clamp(24px, 6vw, 96px); }

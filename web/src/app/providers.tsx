@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothScroll } from "@/components/SmoothScroll";
 import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <NetworkProvider>
           {e2e && <E2EConnect />}
+          <SmoothScroll />
           <RainbowKit>{children}</RainbowKit>
         </NetworkProvider>
       </QueryClientProvider>
