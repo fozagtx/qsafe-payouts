@@ -21,3 +21,4 @@ examples/keys/
 *seed-backup*.json
 contracts/deploy-params.json
 .playwright-mcp/
+.vercel

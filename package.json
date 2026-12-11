@@ -1,8 +1,8 @@
 {
-  "name": "aevum-starter-kit",
+  "name": "qsafe-payouts",
   "version": "0.1.0",
   "private": true,
-  "description": "Starter kit for building on QDay Aevum testnet: Foundry contracts, a Next.js app and TypeScript examples.",
+  "description": "Quantum-safe tUSD8 payouts on QDay Aevum: ECDSA + one-time WOTS+ hash signatures.",
   "license": "MIT",
   "packageManager": "pnpm@10.8.1",
   "engines": {
