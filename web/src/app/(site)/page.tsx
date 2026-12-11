@@ -215,16 +215,16 @@ export default async function LandingPage() {
             <span aria-hidden>→</span>
           </Link>
           <h1 className="lp-rise d1">
-            <Split lead="Stablecoin payouts" tail="that survive Q-Day." />
+            <Split lead="Stablecoin payouts" tail="a quantum computer can&apos;t steal." />
           </h1>
           <p className="lp-sub lp-rise d2">
-            Every tUSD8 payout needs your wallet signature and a one-time hash-based key. A quantum computer can steal the first, not the
-            second.
+            Quantum computers will one day crack normal wallet keys. That day is called Q-Day. QSafe makes every payout also need a
+            one-time quantum-safe key, so a cracked wallet alone can&apos;t move funds.
           </p>
           <div className="lp-actions lp-rise d3">
             <OpenAppButton className="lp-btn lp-btn--ink" />
             <Link className="lp-btn lp-btn--outline" href="/drill">
-              Run the Q-Day drill
+              Try the attack drill
             </Link>
           </div>
         </div>
@@ -275,7 +275,8 @@ export default async function LandingPage() {
             <Split lead="Every treasury today" tail="is one stolen key from empty." />
           </h2>
           <p className="lp-lead lp-center">
-            Spend caps and allowlists don&apos;t help when the same ECDSA key can change them. Here is the same treasury on Q-Day, twice.
+            Q-Day is the day a quantum computer can work out a wallet&apos;s private key from its public key. Here is the same treasury on
+            that day, twice.
           </p>
           <div className="lp-versus">
             <div className="lp-versus-head">
@@ -431,6 +432,13 @@ export default async function LandingPage() {
         <section className="lp-sect lp-faq lp-reveal" id="faq">
           <h2 className="lp-h2">FAQs</h2>
           <div className="lp-faq-item">
+            <strong>What is Q-Day?</strong>
+            <span>
+              The day a quantum computer becomes strong enough to break ECDSA, the signature scheme behind almost every crypto wallet. From
+              then on, anyone who has seen your public key can sign as you.
+            </span>
+          </div>
+          <div className="lp-faq-item">
             <strong>What is QSafe Payouts?</strong>
             <span>
               A tUSD8 treasury contract on QDay Aevum plus an app to run it. Payouts go to allowlisted payees within caps, and each one needs
@@ -467,7 +475,7 @@ export default async function LandingPage() {
         <section className="lp-sect lp-reveal" style={{ paddingTop: 0 }}>
           <div className="lp-band">
             <div>
-              <h2>Make your treasury quantum-safe today.</h2>
+              <h2>Make your treasury safe before Q-Day.</h2>
               <p>Two signatures per payout, caps a thief can&apos;t raise, and a drill that proves it on-chain.</p>
             </div>
             <div className="lp-actions">
@@ -483,7 +491,7 @@ export default async function LandingPage() {
       <footer className="lp-foot">
         <span>QSafe Payouts · hybrid post-quantum approval for tUSD8 on QDay Aevum · testnet</span>
         <span>
-          <Link href="/drill">Q-Day drill</Link> · <Link href="/docs">Docs</Link> ·{" "}
+          <Link href="/drill">Attack drill</Link> · <Link href="/docs">Docs</Link> ·{" "}
           <a href={repoUrl} target="_blank" rel="noreferrer">
             GitHub
           </a>

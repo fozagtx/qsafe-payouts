@@ -9,7 +9,7 @@ import { OpenAppButton } from "@/components/OpenAppButton";
 
 const LINKS = [
   { label: "How it works", href: "/#how" },
-  { label: "Q-Day drill", href: "/drill" },
+  { label: "Attack drill", href: "/drill" },
   { label: "Docs", href: "/docs" },
   { label: "FAQs", href: "/#faq" },
 ];

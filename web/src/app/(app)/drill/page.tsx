@@ -110,8 +110,8 @@ export default function DrillPage() {
       <div className="page-head">
         <div>
           <p className="eyebrow">Q-Day drill · two real transactions on {net.label}</p>
-          <h1>Q-Day drill</h1>
-          <p className="lede">An attacker holds the owner&apos;s ECDSA key. Watch the drain fail, then the real payout succeed.</p>
+          <h1>Quantum attack drill</h1>
+          <p className="lede">Pretend a quantum computer cracked the owner&apos;s wallet key (Q-Day). Watch the theft fail, then a real payout succeed.</p>
         </div>
       </div>
 

@@ -92,7 +92,7 @@ export default function TreasuryPage() {
           <p className="eyebrow">Treasury · {net.label}</p>
           <h1>Treasury</h1>
           <p className="lede">
-            Each payout needs your wallet and a one-time quantum-safe key. <Link href="/drill">Run the Q-Day drill →</Link>
+            Each payout needs your wallet and a one-time quantum-safe key. <Link href="/drill">Try the attack drill →</Link>
           </p>
         </div>
         <div className="score">

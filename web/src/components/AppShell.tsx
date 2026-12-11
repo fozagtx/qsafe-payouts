@@ -39,7 +39,7 @@ const GROUPS: { title: string; items: { href: string; label: string; icon: strin
   {
     title: "Prove",
     items: [
-      { href: "/drill", label: "Q-Day drill", icon: I.drill },
+      { href: "/drill", label: "Attack drill", icon: I.drill },
       { href: "/activity", label: "Activity", icon: I.list },
       { href: "/docs", label: "Docs", icon: I.docs },
     ],
@@ -51,7 +51,7 @@ const TITLES: [string, string][] = [
   ["/payouts", "Payouts"],
   ["/receipts", "Receipt"],
   ["/setup", "Keys & policy"],
-  ["/drill", "Q-Day drill"],
+  ["/drill", "Attack drill"],
   ["/activity", "Activity"],
   ["/docs", "Docs"],
 ];
