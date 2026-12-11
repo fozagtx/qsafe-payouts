@@ -94,74 +94,106 @@ function LiveBoard({ d }: { d: LandingData }) {
   );
 }
 
-function ApprovalMock() {
-  const steps: [string, string, boolean][] = [
-    ["Wallet signs", "ECDSA · EIP-712 Payout", true],
-    ["One-time key #4 signs", "WOTS+ · 67 hash chains", true],
-    ["Relayer submits", "owner pays no gas", true],
-    ["Contract checks both", "PayoutExecuted · LeafUsed", true],
+function TxRef({ d, tx }: { d: LandingData; tx: `0x${string}` }) {
+  return d.hasExplorer ? (
+    <a href={txUrl(tx)} target="_blank" rel="noreferrer">
+      {short(tx, 6, 4)} ↗
+    </a>
+  ) : (
+    <>{short(tx, 6, 4)}</>
+  );
+}
+
+/** Shown in place of a card when there is nothing real to show yet. */
+function NotYet({ title }: { title: string }) {
+  return (
+    <div className="lp-mock">
+      <div className="lp-mock-head">
+        <span>{title}</span>
+      </div>
+      <p className="lp-receipt-note">This fills in from QDay Aevum testnet once the treasury has real activity.</p>
+    </div>
+  );
+}
+
+function PayoutCard({ d }: { d: LandingData }) {
+  const p = d.lastPayout;
+  if (!d.live || !p) return <NotYet title="Latest payout" />;
+  const rows: [string, React.ReactNode][] = [
+    ["Wallet signed", "ECDSA · EIP-712"],
+    [`One-time key #${p.leaf} signed`, "WOTS+ · 67 hash chains"],
+    ["Relayer paid the gas", "owner paid nothing"],
+    ["Contract checked both", <TxRef key="tx" d={d} tx={p.tx} />],
   ];
   return (
     <div className="lp-mock">
       <div className="lp-mock-head">
-        <span>Payout · 250.00 tUSD8 → 0x7bF8…39E8</span>
-        <span className="lp-chip">example</span>
+        <span>
+          Latest payout · {usd(p.amount ?? 0n)} tUSD8 → {p.who ? short(p.who) : "—"}
+        </span>
+        <span className="lp-chip lp-chip--good">on-chain</span>
       </div>
       <div className="lp-receipt">
-        {steps.map(([k, v]) => (
+        {rows.map(([k, v]) => (
           <div key={k}>
             <span>✓ {k}</span>
             <span className="lp-num">{v}</span>
           </div>
         ))}
       </div>
-      <p className="lp-receipt-note">The digest both signatures sign binds payee, amount, nonce, deadline, chain and contract.</p>
+      <p className="lp-receipt-note">Block {p.block.toString()}. Both signatures cover the payee, amount, nonce, deadline, chain and contract.</p>
     </div>
   );
 }
 
-function DrillMock() {
+function AttackCard({ d }: { d: LandingData }) {
+  const a = d.attack;
+  if (!d.live || !a) return <NotYet title="Attack drill" />;
   return (
     <div className="lp-mock">
       <div className="lp-mock-head">
-        <span>Q-Day drill · two real transactions</span>
-        <span className="lp-chip">example</span>
+        <span>Attack drill · block {a.block.toString()}</span>
+        <span className="lp-chip lp-chip--good">on-chain</span>
       </div>
       <div className="lp-claim">
         <span className="lp-claim-mark">
           <Mark size={34} />
         </span>
-        <b>Drain blocked on-chain</b>
-        <p>Valid owner ECDSA signature, forged one-time key: the transaction is mined and reverts.</p>
+        <b>{a.reverted ? "Theft blocked" : "Theft went through"}</b>
+        <p>Real owner wallet signature, fake one-time key. The transaction was mined and {a.reverted ? "reverted" : "succeeded"}.</p>
         <div className="lp-claim-row">
-          <span>Attacker drain · 100 tUSD8</span>
-          <span className="lp-num">BadHashSignature</span>
+          <span>Tried to take {usd(a.amount)} tUSD8</span>
+          <span className="lp-num">
+            <TxRef d={d} tx={a.tx} />
+          </span>
         </div>
         <div className="lp-claim-row">
-          <span>Owner payout · 1 tUSD8</span>
-          <span className="lp-num">success</span>
+          <span>Treasury balance now</span>
+          <span className="lp-num">{usd(d.balance)} tUSD8</span>
         </div>
-        <span className="lp-btn lp-btn--ink lp-btn--sm" style={{ alignSelf: "stretch", justifyContent: "center" }}>
-          Simulate stolen ECDSA key
-        </span>
+        <Link href="/drill" className="lp-btn lp-btn--ink lp-btn--sm" style={{ alignSelf: "stretch", justifyContent: "center" }}>
+          Run the attack yourself
+        </Link>
       </div>
     </div>
   );
 }
 
-function PolicyMock() {
+function PolicyCard({ d }: { d: LandingData }) {
+  if (!d.live) return <NotYet title="Treasury limits" />;
+  const expires = new Date(Number(d.expiresAt) * 1000).toISOString().slice(0, 10);
   const rows: [string, string][] = [
-    ["Per-payout cap", "100 tUSD8"],
-    ["Daily cap", "250 tUSD8 · resets 00:00 UTC"],
-    ["Payees", "allowlist only"],
-    ["Expires", "30 days after deploy"],
+    ["Per payout", `${usd(d.perPayoutCap)} tUSD8`],
+    ["Per day", `${usd(d.dailyCap)} tUSD8 · resets 00:00 UTC`],
+    ["Payees", `${d.payees} approved`],
+    ["Expires", expires],
     ["Loosen any of these", "wallet + one-time key"],
   ];
   return (
     <div className="lp-mock">
       <div className="lp-mock-head">
-        <span>Treasury policy</span>
-        <span className="lp-chip">example</span>
+        <span>Demo treasury limits</span>
+        <span className="lp-chip lp-chip--good">read live</span>
       </div>
       <div className="lp-receipt">
         {rows.map(([k, v]) => (
@@ -338,7 +370,7 @@ export default async function LandingPage() {
               Make a payout →
             </Link>
           </div>
-          <ApprovalMock />
+          <PayoutCard d={d} />
         </section>
 
         <section className="lp-sect lp-split lp-split--flip lp-reveal">
@@ -348,8 +380,8 @@ export default async function LandingPage() {
               <Split lead="Watch a stolen key" tail="fail on-chain." />
             </h2>
             <p className="lp-lead">
-              The drill signs a drain with the owner&apos;s real ECDSA key and a forged one-time key, and sends it anyway. It is mined and
-              reverts. Then the real owner pays, and it succeeds.
+              We give a thief the owner&apos;s real wallet key and send their theft to the chain for real. It is mined and reverts.
+              Then the real owner pays, and it succeeds.
             </p>
             <ul className="lp-checks">
               <Check>Two transactions, side by side, both on the explorer</Check>
@@ -360,7 +392,7 @@ export default async function LandingPage() {
               Run the drill →
             </Link>
           </div>
-          <DrillMock />
+          <AttackCard d={d} />
         </section>
 
         <section className="lp-sect lp-split lp-reveal">
@@ -382,7 +414,7 @@ export default async function LandingPage() {
               Set the policy →
             </Link>
           </div>
-          <PolicyMock />
+          <PolicyCard d={d} />
         </section>
 
         <section className="lp-tiers lp-reveal">

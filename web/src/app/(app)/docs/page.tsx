@@ -70,7 +70,7 @@ export default function DocsPage() {
               <li>The owner builds an EIP-712 <code>Payout(payoutId, payee, amount, nonce, deadline)</code> and signs it with the wallet (ECDSA).</li>
               <li>The browser signs the <em>same digest</em> with the next unused one-time WOTS+ key and attaches its Merkle proof.</li>
               <li>
-                The relayer (<code>/api/relay</code>) simulates and submits <code>executePayout</code>, paying gas in tQDAY. It has no authority:
+                The relayer (<code>/api/relay</code>) dry-runs, then submits <code>executePayout</code>, paying gas in tQDAY. It has no authority:
                 it only forwards what the owner signed.
               </li>
               <li>

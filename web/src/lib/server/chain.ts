@@ -1,5 +1,5 @@
 import { MAX_LOG_RANGE, treasuryAbi } from "@aevum-kit/aevum";
-import { createPublicClient, http, parseEventLogs, type Address, type Hex } from "viem";
+import { createPublicClient, decodeFunctionData, http, parseEventLogs, type Address, type Hex } from "viem";
 import { defaultNetwork } from "@/lib/env";
 
 export interface LandingRow {
@@ -25,7 +25,28 @@ export interface LandingData {
   keysUsed: number;
   payees: number;
   perPayoutCap: bigint;
+  dailyCap: bigint;
+  expiresAt: bigint;
   rows: LandingRow[];
+  /** The newest real payout, read from its event. */
+  lastPayout?: LandingRow;
+  /** A real attack transaction on this treasury: mined, reverted, read back from the chain. */
+  attack?: { tx: Hex; block: bigint; amount: bigint; reverted: boolean };
+}
+
+/** Attack-drill transactions sent to the demo treasury on Aevum. Reverted transactions emit no events, so they are listed here and their receipts are read live. */
+const ATTACK_TXS: Record<number, Hex[]> = {
+  44005: ["0xf8d56c8fce1a276c28c571cd1136155e40976bc5412618ee1c3a663ec781fd04"],
+};
+
+async function readAttack(client: ReturnType<typeof createPublicClient>, chainId: number, treasury: Address) {
+  const hash = ATTACK_TXS[chainId]?.[0];
+  if (!hash) return undefined;
+  const [tx, receipt] = await Promise.all([client.getTransaction({ hash }), client.getTransactionReceipt({ hash })]);
+  if (tx.to?.toLowerCase() !== treasury.toLowerCase()) return undefined;
+  const { functionName, args } = decodeFunctionData({ abi: treasuryAbi, data: tx.input });
+  if (functionName !== "executePayout") return undefined;
+  return { tx: hash, block: receipt.blockNumber, amount: args[0].amount, reverted: receipt.status === "reverted" };
 }
 
 /** Live figures for the landing page, read from the default network's treasury. Never throws. */
@@ -34,17 +55,20 @@ export async function landingData(): Promise<LandingData> {
   const empty: LandingData = {
     live: false,
     network: net.chain.name, chainId: net.chain.id, treasury: net.treasury, hasExplorer: net.hasExplorer,
-    balance: 0n, payouts: 0, paidOut: 0n, keysUsed: 0, payees: 0, perPayoutCap: 0n, rows: [],
+    balance: 0n, payouts: 0, paidOut: 0n, keysUsed: 0, payees: 0, perPayoutCap: 0n, dailyCap: 0n, expiresAt: 0n, rows: [],
   };
   // Numbers from a local fork are test runs on this machine, not public data: never show them on the landing page.
   if (net.key !== "aevum" || !net.treasury) return empty;
   try {
     const client = createPublicClient({ chain: net.chain, transport: http(undefined, { timeout: 8_000 }) });
     const address = net.treasury;
-    const [balance, perPayoutCap, head] = await Promise.all([
+    const [balance, perPayoutCap, dailyCap, expiresAt, head, attack] = await Promise.all([
       client.readContract({ address, abi: treasuryAbi, functionName: "balance" }),
       client.readContract({ address, abi: treasuryAbi, functionName: "perPayoutCap" }),
+      client.readContract({ address, abi: treasuryAbi, functionName: "dailyCap" }),
+      client.readContract({ address, abi: treasuryAbi, functionName: "expiresAt" }),
       client.getBlockNumber(),
+      readAttack(client, net.chain.id, address).catch(() => undefined),
     ]);
     const floor = head > 20_000n ? head - 20_000n : 0n;
     const from = net.deployBlock && net.deployBlock > floor ? net.deployBlock : floor;
@@ -88,9 +112,10 @@ export async function landingData(): Promise<LandingData> {
       }
     }
     return {
-      ...empty, live: true, balance, perPayoutCap, payouts, paidOut, keysUsed,
+      ...empty, live: true, balance, perPayoutCap, dailyCap, expiresAt: BigInt(expiresAt), payouts, paidOut, keysUsed, attack,
       payees: [...allowed.values()].filter(Boolean).length,
       rows: rows.reverse(),
+      lastPayout: [...rows].find((r) => r.kind === "payout"),
     };
   } catch (e) {
     console.error("[landing] couldn't read the treasury", e);
