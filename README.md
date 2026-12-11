@@ -118,7 +118,7 @@ Cost: **~360k gas** per hybrid payout on Aevum (block gas limit 30M).
 | Demo owner (test key) | [`0xbb186dA5307332323EffA23234C21C260D29E55f`](https://explorer-test.qday.info/address/0xbb186dA5307332323EffA23234C21C260D29E55f) |
 | Relayer | [`0x1b7D8dbdC8d1d6B24a51B7796f1e67103C4b3113`](https://explorer-test.qday.info/address/0x1b7D8dbdC8d1d6B24a51B7796f1e67103C4b3113) |
 | tUSD8 | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
-| Deployed commit | [`a15806d`](https://github.com/fozagtx/qsafe-payouts/commit/a15806d) |
+| Deployed commit | [`b195234`](https://github.com/fozagtx/qsafe-payouts/commit/b195234) |
 
 Explorer contract verification isn't available on Aevum yet; the source at the commit above is what was deployed (`solc 0.8.24`, `evm_version shanghai`, optimizer 200 runs).
 
