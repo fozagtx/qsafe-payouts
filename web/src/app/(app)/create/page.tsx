@@ -65,6 +65,28 @@ export default function CreatePage() {
   const [hash, setHash] = useState<Hash | null>(null);
   const [made, setMade] = useState<Address | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [drip, setDrip] = useState<{ busy: boolean; msg?: string; bad?: boolean; tx?: Hash }>({ busy: false });
+  const [dripOn, setDripOn] = useState(false);
+  useEffect(() => {
+    fetch(`/api/drip?chainId=${net.chain.id}`).then((r) => r.json()).then((b: { enabled?: boolean }) => setDripOn(Boolean(b.enabled))).catch(() => setDripOn(false));
+  }, [net.chain.id]);
+
+  async function getStarter() {
+    if (!address) return;
+    setDrip({ busy: true });
+    try {
+      const res = await fetch("/api/drip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chainId: net.chain.id, address }) });
+      const b = (await res.json()) as { error?: string; sent?: boolean; message?: string; gasTx?: Hash; tokenTx?: Hash; token?: string; gas?: string };
+      if (!res.ok) throw new Error(b.error ?? "Couldn't send the starter tokens.");
+      if (!b.sent) return setDrip({ busy: false, msg: b.message });
+      for (const h of [b.gasTx, b.tokenTx]) if (h) await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
+      gas.refetch();
+      usd8.refetch();
+      setDrip({ busy: false, msg: `Sent ${b.token} tUSD8 and ${b.gas} tQDAY to your wallet.`, tx: b.tokenTx ?? b.gasTx });
+    } catch (e) {
+      setDrip({ busy: false, bad: true, msg: e instanceof Error ? e.message : String(e) });
+    }
+  }
 
   // A half-finished setup survives a reload: keys made and backed up are never thrown away.
   useEffect(() => {
@@ -186,9 +208,21 @@ export default function CreatePage() {
               {usd8.data !== undefined ? ` · ${usd(usd8.data, dec)} tUSD8` : ""}
             </p>
             {!done[1] && (
-              <a className="btn small secondary" href={FAUCET} target="_blank" rel="noreferrer">
-                Open the faucet ↗
-              </a>
+              <div className="inline-form">
+                {dripOn && (
+                  <button className="btn small" disabled={!onChain || drip.busy} onClick={getStarter}>
+                    {drip.busy ? <span className="btn-busy">Sending…</span> : "Send me starter tokens"}
+                  </button>
+                )}
+                <a className={`btn small ${dripOn ? "ghost" : "secondary"}`} href={FAUCET} target="_blank" rel="noreferrer">
+                  QDay faucet ↗
+                </a>
+              </div>
+            )}
+            {drip.msg && (
+              <p className={`fine${drip.bad ? " bad" : ""}`} role={drip.bad ? "alert" : "status"}>
+                {drip.msg} {drip.tx && <TxLink hash={drip.tx} />}
+              </p>
             )}
           </Step>
 
