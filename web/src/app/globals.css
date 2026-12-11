@@ -726,3 +726,10 @@ pre.code code { background: none; border: 0; padding: 0; color: inherit; }
   .dash-main { grid-template-columns: 1fr; }
   .dash-list { max-height: 220px; }
 }
+
+/* Wallet gate for owner-only pages */
+.gate { min-height: calc(100dvh - 120px); display: grid; place-items: center; }
+.gate-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 36px 40px !important; width: min(420px, 100%); }
+.gate-card h1 { font-family: var(--display); font-weight: 400; font-size: 32px; letter-spacing: -0.03em; margin: 4px 0 0; }
+.gate-card .sub { margin: 0 0 8px; }
+.gate-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--ink); color: var(--paper); }

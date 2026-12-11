@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     };
     ecdsaSig = await attacker.signTypedData(payoutTypedData(net.chain.id, treasury, drain));
   }
-  if (!(await read<boolean>("allowed", [drain.payee]))) return fail("That payee isn't approved. The thief must use an approved payee, so only the quantum-safe check can stop them.");
+  if (!(await read<boolean>("allowed", [drain.payee]))) return fail("That payee isn't approved. The test must pay an approved address, so only the quantum-safe check can stop it.");
 
   // The fake one-time key is always made here, from random seeds: this route can never send a valid approval.
   const fake = forgedSig(payoutDigest(net.chain.id, treasury, drain), Number(nextLeaf), pubSeed);
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
   let reason = "unknown";
   try {
     await client.simulateContract(request);
-    return fail("The theft simulated as successful. Not sending it.", 500);
+    return fail("This test payout would succeed, so it was not sent.", 500);
   } catch (e) {
     const rev = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : null;
     reason = rev instanceof ContractFunctionRevertedError ? (rev.data?.errorName ?? rev.shortMessage) : explain(e);

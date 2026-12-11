@@ -52,7 +52,7 @@ export default function DrillPage() {
   async function attackWithWallet(): Promise<AttackResult> {
     if (!treasury || !s || !address) throw new Error("Connect the owner wallet first.");
     const amount = s.balance < s.perPayoutCap ? s.balance : s.perPayoutCap;
-    if (amount === 0n) throw new Error("Deposit some tUSD8 first, so there is something to steal.");
+    if (amount === 0n) throw new Error("Deposit some tUSD8 first, so the test has something to move.");
     const p = { payoutId: randomId(), payee: payee as Address, amount, nonce: s.nonce, deadline: inSeconds(3600) };
     // Your wallet signs exactly what a thief holding your key would sign. The server adds a fake one-time key and sends it.
     const ecdsaSig = await signPayoutEcdsa(config, address, net.chain.id, treasury, p);
@@ -62,7 +62,7 @@ export default function DrillPage() {
       body: JSON.stringify({ chainId: net.chain.id, treasury, payout: payoutJson(p), ecdsaSig }),
     });
     const body = (await res.json()) as AttackResult & { error?: string };
-    if (!res.ok || !body.hash) throw new Error(body.error ?? "The drill failed to run.");
+    if (!res.ok || !body.hash) throw new Error(body.error ?? "The test couldn’t run.");
     return body;
   }
 
@@ -80,7 +80,7 @@ export default function DrillPage() {
           body: JSON.stringify({ chainId: net.chain.id, payee }),
         });
         const body = (await res.json()) as AttackResult & { error?: string };
-        if (!res.ok || !body.hash) throw new Error(body.error ?? "The drill failed to run.");
+        if (!res.ok || !body.hash) throw new Error(body.error ?? "The test couldn’t run.");
         data = body;
       } else {
         data = await attackWithWallet();
@@ -108,7 +108,7 @@ export default function DrillPage() {
       const wots = signPayoutWots(net.chain.id, treasury, s, p);
       const req = { action: "executePayout" as const, chainId: net.chain.id, payout: payoutJson(p), ecdsaSig, wots };
       savePending(req, treasury);
-      localStorage.setItem(`qsafe:memo:${p.payoutId}`, "Q-Day drill: hybrid payout");
+      localStorage.setItem(`qsafe:memo:${p.payoutId}`, "Security test: payout with both keys");
       const hash = await relay(req, treasury);
       setReal({ hash, leaf: wots.leafIndex, stage: "Waiting for the block…" });
       const r = await waitForTransactionReceipt(config, { hash, chainId: net.chain.id });
@@ -151,11 +151,11 @@ export default function DrillPage() {
       <div className="page-head">
         <div>
           <h1>Quantum attack drill</h1>
-          <p className="lede">A quantum computer has cracked the owner&apos;s wallet key. Can the thief empty the treasury?</p>
+          <p className="lede">A test run you can check yourself: what happens if a quantum computer cracks the owner&apos;s wallet key?</p>
         </div>
         {payees.length > 0 && (
           <label className="field drill-payee">
-            Thief sends to
+            Test payout to
             <select value={payee} onChange={(e) => setPayee(e.target.value)}>
               {payees.map((p) => (
                 <option key={p} value={p}>
@@ -170,31 +170,31 @@ export default function DrillPage() {
       {payees.length === 0 ? (
         <div className="card stack">
           <h2>Add a payee first</h2>
-          <p className="sub">The thief has to send to an approved address, so only the quantum-safe check can stop them.</p>
+          <p className="sub">The test pays an approved address, so only the quantum-safe check can stop it.</p>
           <a className="btn small" href="/setup">Approve a payee →</a>
         </div>
       ) : (
         <div className="acts">
-          <section className={`card act${attack ? (blocked2 ? " act--safe" : " act--lost") : ""}`} aria-label="The attack">
-            <p className="act-num">Act 1 · the thief</p>
-            <h2>Steal {fmt(stealAmount)} {sym}</h2>
+          <section className={`card act${attack ? (blocked2 ? " act--safe" : " act--lost") : ""}`} aria-label="Test 1: wallet key only">
+            <p className="act-num">Test 1 · wallet key only</p>
+            <h2>Pay {fmt(stealAmount)} {sym} with only the wallet key</h2>
             <p className="sub">
               {serverAttack
-                ? "We hand the thief the owner's real wallet key. They sign a perfect drain, but they can't make the one-time key, so they fake it."
-                : "Your wallet signs the theft, just as a thief with your stolen key could. We attach a fake one-time key and send it. No gas needed."}
+                ? "Signed with the owner's real wallet key, as if a quantum computer had cracked it. The one-time key is missing, so a wrong one is sent."
+                : "Your wallet signs the payout, as if its key had been cracked. A wrong one-time key is attached. No gas needed."}
             </p>
             {!attack && (
               <button className="btn warn" disabled={attackBusy || !payee || !canAttack || (!serverAttack && !isOwner) || stealAmount === 0n} onClick={runAttack}>
-                {attackBusy ? <span className="btn-busy">{serverAttack ? "Sending the theft…" : "Sign the theft in your wallet…"}</span> : serverAttack ? "Run the attack" : "Attack my treasury"}
+                {attackBusy ? <span className="btn-busy">{serverAttack ? "Sending the test…" : "Sign the test in your wallet…"}</span> : serverAttack ? "Run the test" : "Test my treasury"}
               </button>
             )}
             {!serverAttack && !isOwner && !attack && <p className="fine">Connect the owner wallet of this treasury.</p>}
-            {stealAmount === 0n && s && <p className="fine">The treasury is empty: deposit first so there&apos;s something to steal.</p>}
+            {stealAmount === 0n && s && <p className="fine">The treasury is empty: deposit first so the test has something to move.</p>}
             {attackErr && <div className="notice bad" role="alert">{attackErr}</div>}
             {attack && (
               <div className="verdict-box" role="status">
-                <span className={`verdict-big ${blocked2 ? "good" : "bad"}`}>{blocked2 ? "Blocked" : "Drained"}</span>
-                <span className="verdict-line">{blocked2 ? "The contract rejected the fake one-time key." : attack.message}</span>
+                <span className={`verdict-big ${blocked2 ? "good" : "bad"}`}>{blocked2 ? "Blocked" : "Paid out"}</span>
+                <span className="verdict-line">{blocked2 ? "The contract rejected the wrong one-time key." : attack.message}</span>
                 <dl className="kv mini">
                   <dt>Balance</dt>
                   <dd className="mono">
@@ -213,8 +213,8 @@ export default function DrillPage() {
             )}
           </section>
 
-          <section className={`card act${real?.status === "success" ? " act--safe" : ""}${!attack ? " act--waiting" : ""}`} aria-label="The real owner">
-            <p className="act-num">Act 2 · the real owner</p>
+          <section className={`card act${real?.status === "success" ? " act--safe" : ""}${!attack ? " act--waiting" : ""}`} aria-label="Test 2: both keys">
+            <p className="act-num">Test 2 · both keys</p>
             <h2>Pay {fmt(realAmount)} {sym}</h2>
             <p className="sub">The owner signs with the wallet and the next one-time key. Our relayer pays the gas.</p>
             {!real?.status && (
@@ -242,12 +242,12 @@ export default function DrillPage() {
             )}
           </section>
 
-          <aside className="card info act-why" aria-label="Why the theft fails">
-            <p className="act-num">Why it fails</p>
+          <aside className="card info act-why" aria-label="Why test 1 fails">
+            <p className="act-num">Why test 1 fails</p>
             <ol className="why">
-              <li><b>Wallet keys</b> fall to quantum computers. The thief&apos;s wallet signature is valid.</li>
-              <li><b>One-time keys</b> are hash-based. Quantum computers can&apos;t reverse hashes, so the thief can&apos;t make one.</li>
-              <li><b>The contract</b> needs both, so the theft reverts and every token stays put.</li>
+              <li><b>Wallet keys</b> can be cracked by a large quantum computer. Test 1&apos;s wallet signature is valid.</li>
+              <li><b>One-time keys</b> are hash-based. Quantum computers can&apos;t reverse hashes, so a valid one can&apos;t be made without the owner&apos;s seed.</li>
+              <li><b>The contract</b> needs both, so the payout reverts and every token stays put.</li>
             </ol>
           </aside>
         </div>

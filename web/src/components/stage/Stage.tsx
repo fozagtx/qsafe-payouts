@@ -367,7 +367,7 @@ export function Stage({ d }: { d: StageData }) {
                   math quantum computers can&apos;t shortcut.
                 </p>
                 <div className="st-hero-cta">
-                  <Link href="/drill" className="st-btn">Watch a stolen key fail</Link>
+                  <Link href="/drill" className="st-btn">See the protection work</Link>
                   <Link href="/create" className="st-btn st-btn--ghost">Create your treasury</Link>
                 </div>
                 {d.live && (
@@ -478,24 +478,24 @@ export function Stage({ d }: { d: StageData }) {
             <div className="st-layer st-device-scene" data-scene="device">
               <div className="st-scrim" />
               <div className="st-device-copy">
-                <p className="st-eyebrow">The attack drill</p>
-                <h2 className="st-scene-title">We gave a thief the owner&apos;s key. It still failed, on-chain.</h2>
+                <p className="st-eyebrow">Quantum attack drill · a test run</p>
+                <h2 className="st-scene-title">Even with the real wallet key, the payout is rejected.</h2>
                 <p className="st-body">
-                  What Q-Day looks like: a perfect wallet signature, and a one-time key the thief has to fake. Run it yourself, no wallet needed.
+                  We test the Q-Day case on-chain: a payout signed with the owner&apos;s real wallet key, but without the one-time key. The contract rejects it and nothing moves. Run the test yourself and check every step on the explorer. No wallet needed.
                 </p>
-                <Link href="/drill" className="st-btn">Run the attack yourself</Link>
+                <Link href="/drill" className="st-btn">Run the test yourself</Link>
               </div>
               <div className="st-device">
-                <div className="st-device-bar"><span>Attack drill</span><span>{d.live ? d.network : "testnet"}</span></div>
+                <div className="st-device-bar"><span>Attack drill · test run</span><span>{d.live ? d.network : "testnet"}</span></div>
                 <div className="st-device-view">
                   <div className="st-device-inner">
                     {d.attack ? (
                       <>
-                        <p className="st-msg st-msg--thief" data-msg>I have the owner&apos;s wallet key.</p>
-                        <p className="st-msg st-msg--thief" data-msg>Signing a payout of {d.attack.amount} tUSD8. The signature is perfect.</p>
-                        <p className="st-msg st-msg--thief" data-msg>I can&apos;t make the one-time key, so I&apos;m faking it.</p>
+                        <p className="st-msg st-msg--thief" data-msg>Test: what if the wallet key were cracked?</p>
+                        <p className="st-msg st-msg--thief" data-msg>Payout of {d.attack.amount} tUSD8, signed with the real wallet key. Valid.</p>
+                        <p className="st-msg st-msg--thief" data-msg>One-time key: missing, so a wrong one is sent.</p>
                         <p className={`st-msg st-msg--chain${d.attack.reverted ? "" : " is-bad"}`} data-msg>
-                          <b>{d.attack.reverted ? "Reverted · BadHashSignature" : "Succeeded"}</b>
+                          <b>{d.attack.reverted ? "Rejected · BadHashSignature" : "Succeeded"}</b>
                           <span>
                             block {d.attack.block} ·{" "}
                             {d.attack.url ? <a href={d.attack.url} target="_blank" rel="noreferrer">{d.attack.tx} ↗</a> : d.attack.tx}
@@ -509,7 +509,7 @@ export function Stage({ d }: { d: StageData }) {
                     ) : (
                       <>
                         {Array.from({ length: 5 }, (_, i) => (
-                          <p key={i} className="st-msg st-msg--chain" data-msg>{i === 0 ? "No attack on record yet. Run the first one." : ""}</p>
+                          <p key={i} className="st-msg st-msg--chain" data-msg>{i === 0 ? "No test on record yet. Run the first one." : ""}</p>
                         ))}
                       </>
                     )}
@@ -527,10 +527,10 @@ export function Stage({ d }: { d: StageData }) {
         <div className="st-pin-inner">
           <div data-rv>
             <p className="st-eyebrow">Treasury limits</p>
-            <h2 className="st-scene-title">Limits a thief can&apos;t loosen.</h2>
+            <h2 className="st-scene-title">Limits no one can loosen with the wallet alone.</h2>
             <p className="st-body">
               Raising a cap, adding a payee or extending the expiry needs the one-time key too. Lowering them, pausing or shutting the treasury
-              takes one wallet click, so a stolen key can stop payouts but never redirect them.
+              takes one wallet click, so a cracked wallet key could pause payouts but never redirect them.
             </p>
           </div>
           {d.live && (
@@ -565,11 +565,11 @@ export function Stage({ d }: { d: StageData }) {
         <div className="st-cta-pin">
           <div className="st-cta">
             <span className="st-cta-mark"><Mark size={44} /></span>
-            <h2 className="st-cta-title">Try to steal from it.</h2>
+            <h2 className="st-cta-title">Safe past Q-Day.</h2>
             <div className="st-cta-pair">
               <div>
                 <Link href="/drill" className="st-btn st-btn--lg">Run the attack drill</Link>
-                <p>for anyone · no wallet needed</p>
+                <p>a test run anyone can check · no wallet needed</p>
               </div>
               <div>
                 <Link href="/create" className="st-btn st-btn--lg">Create your treasury</Link>

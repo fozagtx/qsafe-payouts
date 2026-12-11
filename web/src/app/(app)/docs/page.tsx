@@ -31,7 +31,7 @@ export default function DocsPage() {
         <div>
           <p className="eyebrow">Docs</p>
           <h1>How QSafe Payouts works</h1>
-          <p className="lede">A tUSD8 treasury a stolen ECDSA key can&apos;t drain.</p>
+          <p className="lede">A tUSD8 treasury that stays safe even if its wallet key is cracked.</p>
         </div>
         <a className="btn secondary" href={repoUrl} target="_blank" rel="noreferrer">
           <GitHubIcon />

@@ -253,7 +253,7 @@ function Checklist({ balance, payees, payouts, drills }: { balance: bigint; paye
     [balance > 0n, "Deposit tUSD8 below", "", ""],
     [payees > 0, "Approve a payee", "Keys & policy", "/setup"],
     [payouts > 0, "Make a gasless payout", "New payout", "/payouts"],
-    [drills > 0, "Attack your own treasury", "Attack drill", "/drill"],
+    [drills > 0, "Run the attack drill", "Attack drill", "/drill"],
   ];
   const left = items.filter(([d]) => !d).length;
   if (left === 0) return null;

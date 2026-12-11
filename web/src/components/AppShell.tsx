@@ -1,6 +1,6 @@
 "use client";
 
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { ConnectButton, useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -59,7 +59,7 @@ const TITLES: [string, string][] = [
   ["/payouts", "Payouts"],
   ["/receipts", "Receipt"],
   ["/setup", "Keys & policy"],
-  ["/drill", "Attack drill"],
+  ["/drill", "Quantum attack drill"],
   ["/activity", "Activity"],
   ["/docs", "Docs"],
 ];
@@ -193,8 +193,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
-        <main className="app-body">{children}</main>
+        <main className="app-body">{needsWallet(pathname) ? <WalletGate>{children}</WalletGate> : children}</main>
       </div>
+    </div>
+  );
+}
+
+/** Pages that act on the user's own treasury. Public proof (security test, activity, receipts, docs) stays open. */
+const GATED = ["/dashboard", "/payouts", "/setup"];
+const needsWallet = (path: string) => GATED.some((p) => path === p || path.startsWith(p + "/"));
+
+/** Shows the page only with a connected wallet; otherwise one card to connect. */
+function WalletGate({ children }: { children: ReactNode }) {
+  const { status } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || status === "reconnecting" || status === "connecting") return <div className="gate" aria-busy="true" />;
+  if (status === "connected") return <>{children}</>;
+  return (
+    <div className="gate">
+      <section className="card gate-card">
+        <span className="gate-mark"><Mark size={28} /></span>
+        <h1>Connect your wallet</h1>
+        <p className="sub">Your treasury opens after you connect.</p>
+        <button type="button" className="btn" onClick={() => openConnectModal?.()}>Connect wallet</button>
+        <Link href="/drill" className="fine">Or run the attack drill, a test run with no wallet needed →</Link>
+      </section>
     </div>
   );
 }

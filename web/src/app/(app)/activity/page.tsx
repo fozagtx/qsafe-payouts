@@ -77,7 +77,7 @@ export default function ActivityPage() {
       block: BigInt(d.blockNumber),
       kind: "bad",
       label: d.status === "reverted" ? "Blocked drain" : "Drill",
-      detail: <>Stolen-key drain of {usd(BigInt(d.amount))} {token.symbol} reverted: <code>{d.reason}</code> (kept in this browser; reverts emit no events)</>,
+      detail: <>Attack drill: payout of {usd(BigInt(d.amount))} {token.symbol} with only the wallet key reverted: <code>{d.reason}</code> (kept in this browser; reverts emit no events)</>,
       hash: d.hash,
     });
   }
