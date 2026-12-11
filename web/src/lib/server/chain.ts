@@ -1,0 +1,95 @@
+import { MAX_LOG_RANGE, treasuryAbi } from "@aevum-kit/aevum";
+import { createPublicClient, http, parseEventLogs, type Address, type Hex } from "viem";
+import { defaultNetwork } from "@/lib/env";
+
+export interface LandingRow {
+  kind: "payout" | "deposit" | "payee" | "rotation" | "limits" | "pause";
+  label: string;
+  amount?: bigint;
+  who?: Address;
+  leaf?: number;
+  block: bigint;
+  tx: Hex;
+}
+
+export interface LandingData {
+  network: string;
+  chainId: number;
+  treasury?: Address;
+  hasExplorer: boolean;
+  balance: bigint;
+  payouts: number;
+  paidOut: bigint;
+  keysUsed: number;
+  payees: number;
+  perPayoutCap: bigint;
+  rows: LandingRow[];
+}
+
+/** Live figures for the landing page, read from the default network's treasury. Never throws. */
+export async function landingData(): Promise<LandingData> {
+  const net = defaultNetwork;
+  const empty: LandingData = {
+    network: net.chain.name, chainId: net.chain.id, treasury: net.treasury, hasExplorer: net.hasExplorer,
+    balance: 0n, payouts: 0, paidOut: 0n, keysUsed: 0, payees: 0, perPayoutCap: 0n, rows: [],
+  };
+  if (!net.treasury) return empty;
+  try {
+    const client = createPublicClient({ chain: net.chain, transport: http(undefined, { timeout: 8_000 }) });
+    const address = net.treasury;
+    const [balance, perPayoutCap, head] = await Promise.all([
+      client.readContract({ address, abi: treasuryAbi, functionName: "balance" }),
+      client.readContract({ address, abi: treasuryAbi, functionName: "perPayoutCap" }),
+      client.getBlockNumber(),
+    ]);
+    const floor = head > 20_000n ? head - 20_000n : 0n;
+    const from = net.deployBlock && net.deployBlock > floor ? net.deployBlock : floor;
+    const ranges: [bigint, bigint][] = [];
+    for (let s = from; s <= head; s += MAX_LOG_RANGE) ranges.push([s, s + MAX_LOG_RANGE - 1n > head ? head : s + MAX_LOG_RANGE - 1n]);
+    const raw = (await Promise.all(ranges.map(([a, b]) => client.getLogs({ address, fromBlock: a, toBlock: b })))).flat();
+    const logs = parseEventLogs({ abi: treasuryAbi, logs: raw });
+
+    const allowed = new Map<string, boolean>();
+    const rows: LandingRow[] = [];
+    let payouts = 0;
+    let paidOut = 0n;
+    let keysUsed = 0;
+    for (const l of logs) {
+      const base = { block: l.blockNumber, tx: l.transactionHash };
+      switch (l.eventName) {
+        case "PayoutExecuted":
+          payouts++;
+          paidOut += l.args.amount;
+          rows.push({ ...base, kind: "payout", label: "Hybrid payout", amount: l.args.amount, who: l.args.payee, leaf: l.args.leafIndex });
+          break;
+        case "LeafUsed":
+          keysUsed++;
+          break;
+        case "Deposited":
+          rows.push({ ...base, kind: "deposit", label: "Deposit", amount: l.args.amount, who: l.args.from });
+          break;
+        case "PayeeSet":
+          allowed.set(l.args.payee.toLowerCase(), l.args.allowed);
+          rows.push({ ...base, kind: "payee", label: l.args.allowed ? "Payee added" : "Payee removed", who: l.args.payee });
+          break;
+        case "RootRotated":
+          rows.push({ ...base, kind: "rotation", label: l.args.treeCount === 0 ? "Key tree installed" : "Keys rotated" });
+          break;
+        case "LimitsSet":
+          rows.push({ ...base, kind: "limits", label: "Policy set", amount: l.args.perPayoutCap });
+          break;
+        case "Paused":
+          rows.push({ ...base, kind: "pause", label: l.args.paused ? "Paused" : "Unpaused" });
+          break;
+      }
+    }
+    return {
+      ...empty, balance, perPayoutCap, payouts, paidOut, keysUsed,
+      payees: [...allowed.values()].filter(Boolean).length,
+      rows: rows.reverse(),
+    };
+  } catch (e) {
+    console.error("[landing] couldn't read the treasury", e);
+    return empty;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@qsafe/hashsig",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "One-time WOTS+ hash-based signatures and a Merkle key tree, matching contracts/src/lib/WotsPlus.sol.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "tsx test/hashsig.test.ts",
+    "fixture": "tsx test/fixture.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "viem": "^2.57.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "viem": "2.57.12"
+  }
+}

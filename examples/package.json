@@ -1,0 +1,26 @@
+{
+  "name": "examples",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check-setup": "tsx --env-file-if-exists=.env src/check-setup.ts",
+    "keygen": "tsx --env-file-if-exists=.env src/keygen.ts",
+    "allow-payee": "tsx --env-file-if-exists=.env src/allow-payee.ts",
+    "deposit-gasless": "tsx --env-file-if-exists=.env src/deposit-gasless.ts",
+    "payout-gasless": "tsx --env-file-if-exists=.env src/payout-gasless.ts",
+    "drill": "tsx --env-file-if-exists=.env src/drill.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "viem": "2.57.12",
+    "@qsafe/hashsig": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
