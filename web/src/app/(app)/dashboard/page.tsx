@@ -1,6 +1,6 @@
 "use client";
 
-import { addressUrl, erc20Abi, treasuryAbi } from "@aevum-kit/aevum";
+import { addressUrl, erc20Abi, treasuryAbi, txUrl } from "@aevum-kit/aevum";
 import Link from "next/link";
 import { useState } from "react";
 import { parseUnits, type Hash } from "viem";
@@ -10,8 +10,8 @@ import { Leaves } from "@/components/Leaves";
 import { TxLink } from "@/components/TxLink";
 import { useToken } from "@/components/useToken";
 import { explain } from "@/lib/errors";
-import { payeesFrom, useTreasuryEvents } from "@/lib/events";
-import { dateTime, short, usd } from "@/lib/format";
+import { payeesFrom, useTreasuryEvents, type TreasuryLog } from "@/lib/events";
+import { short, usd } from "@/lib/format";
 import { loadDrills } from "@/lib/drills";
 import { useNetwork } from "@/lib/network";
 import { blockedReason, usableLeaves, useTreasury } from "@/lib/treasury";
@@ -74,24 +74,17 @@ export default function TreasuryPage() {
 
   if (!treasury) {
     return (
-      <div className="shell">
-        <div className="page-head">
-          <div>
-            <h1>Welcome to QSafe</h1>
-            <p className="lede">A treasury whose payouts need your wallet and a quantum-safe one-time key.</p>
-          </div>
+      <div className="shell dash">
+        <div className="dash-head">
+          <h1>Treasury</h1>
         </div>
         <div className="grid-2">
           <Link href="/create" className="card start-card">
-            <span className="start-tag">2 minutes</span>
             <h2>Create your treasury</h2>
-            <p className="sub">Connect a wallet, make your keys, set limits. You own it.</p>
             <span className="btn small">Start →</span>
           </Link>
           <Link href="/docs" className="card start-card">
-            <span className="start-tag">Read</span>
             <h2>How it works</h2>
-            <p className="sub">Why two keys stop a quantum attacker, in plain words.</p>
             <span className="btn small secondary">Open docs →</span>
           </Link>
         </div>
@@ -99,46 +92,35 @@ export default function TreasuryPage() {
     );
   }
 
-  const payoutCount = (events.data?.logs ?? []).filter((l) => l.eventName === "PayoutExecuted").length;
+  const logs = events.data?.logs ?? [];
+  const payoutCount = logs.filter((l) => l.eventName === "PayoutExecuted").length;
   const drillCount = typeof window !== "undefined" ? loadDrills(net.chain.id, treasury).length : 0;
   const blocked = s ? blockedReason(s) : null;
   const status = !s ? "…" : s.revoked ? "Revoked" : s.paused ? "Paused" : blocked ? "Blocked" : "Active";
+  const recent = logs.map(activityRow).filter((r): r is ActivityRow => r !== null).reverse();
 
   return (
-    <div className="shell">
-      <section className="page-head">
-        <div>
-          <p className="eyebrow">Treasury · {net.label}</p>
-          <h1>Treasury</h1>
-          <p className="lede">
-            Each payout needs your wallet and a one-time quantum-safe key. <Link href="/drill">Try the attack drill →</Link>
-          </p>
-        </div>
-        <div className="score">
-          <span className="score-num">{status}</span>
-          <a className="fine mono" href={net.hasExplorer ? addressUrl(treasury) : undefined} target="_blank" rel="noreferrer">
-            {short(treasury)}
-          </a>
-        </div>
+    <div className="shell dash">
+      <section className="dash-head">
+        <h1 className="sr-only">Treasury</h1>
+        <span className={`dash-status dash-status--${status.toLowerCase()}`}>{status}</span>
+        {isDemo && <span className="dash-status">Demo</span>}
+        <a className="fine mono" href={net.hasExplorer ? addressUrl(treasury) : undefined} target="_blank" rel="noreferrer">
+          {short(treasury)}
+        </a>
+        {isDemo && (
+          <Link className="btn small dash-head-cta" href="/create">
+            Create your own
+          </Link>
+        )}
       </section>
 
-      {isDemo && (
-        <div className="notice info demo-note" role="note">
-          <span>
-            This is the shared <b>demo treasury</b>: you can watch it and run the attack drill, but only its owner can pay.
-          </span>
-          <Link className="btn small" href="/create">
-            Create your own →
-          </Link>
-        </div>
-      )}
       {s && isOwner && !isDemo && <Checklist balance={s.balance} payees={payees.length} payouts={payoutCount} drills={drillCount} />}
-
       {error && <div className="notice bad">Couldn&apos;t read the treasury: {error.message}</div>}
 
       {s && (
-        <section className="stack">
-          <div className="stats">
+        <>
+          <div className="stats dash-stats">
             <div className="stat">
               <div className="stat-label">Balance</div>
               <div className="stat-value">{usd(s.balance, token.decimals)}</div>
@@ -147,63 +129,77 @@ export default function TreasuryPage() {
             <div className="stat">
               <div className="stat-label">Available today</div>
               <div className="stat-value">{usd(s.availableToday, token.decimals)}</div>
-              <div className="stat-sub">of {usd(s.dailyCap, token.decimals)} · resets 00:00 UTC</div>
+              <div className="stat-sub">of {usd(s.dailyCap, token.decimals)}</div>
             </div>
             <div className="stat">
-              <div className="stat-label">Per-payout cap</div>
+              <div className="stat-label">Per payout</div>
               <div className="stat-value">{usd(s.perPayoutCap, token.decimals)}</div>
-              <div className="stat-sub">{token.symbol}</div>
-            </div>
-            <div className="stat">
-              <div className="stat-label">Policy expires</div>
-              <div className="stat-value" style={{ fontSize: 16 }}>{dateTime(s.expiresAt)}</div>
-              <div className="stat-sub">payouts stop after</div>
+              <div className="stat-sub">max</div>
             </div>
             <div className="stat">
               <div className="stat-label">One-time keys</div>
-              <div className="stat-value">{usableLeaves(s)} left</div>
+              <div className="stat-value">{usableLeaves(s)}</div>
               <Leaves nextLeaf={s.nextLeaf} />
-              <div className="stat-sub">tree #{s.treeCount + 1} · last one rotates</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">Expires</div>
+              <div className="stat-value">{new Date(Number(s.expiresAt) * 1000).toISOString().slice(0, 10)}</div>
             </div>
           </div>
 
-          {blocked && <div className="notice warn">{blocked}</div>}
-
-          <div className="grid-2">
-            <div className="card">
-              <h2>Allowlisted payees</h2>
-              <p className="sub">The only addresses payouts can reach. <Link href="/setup">Add a payee</Link></p>
-              {events.isLoading ? (
-                <p className="fine">Reading events…</p>
-              ) : payees.length === 0 ? (
-                <p className="fine">No payees yet.</p>
-              ) : (
-                <ul className="lines" style={{ listStyle: "none", padding: 0 }}>
-                  {payees.map((p) => (
-                    <li key={p} className="line mono">
-                      <span title={p}>{short(p, 10, 8)}</span>
-                      <Link href={`/payouts?payee=${p}`} aria-label={`Pay ${p}`}>Pay</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          <div className="dash-main">
+            <div className="card dash-card">
+              <div className="dash-card-head">
+                <h2>Payees <span className="fine mono">{payees.length}</span></h2>
+                <Link href="/setup" className="fine">Add</Link>
+              </div>
+              <ul className="lines dash-list">
+                {payees.map((p) => (
+                  <li key={p} className="line mono">
+                    <span title={p}>{short(p, 8, 6)}</span>
+                    <Link href={`/payouts?payee=${p}`} aria-label={`Pay ${p}`}>Pay</Link>
+                  </li>
+                ))}
+                {!events.isLoading && payees.length === 0 && <li className="line fine">None yet</li>}
+              </ul>
             </div>
 
-            <div className="card stack">
-              <div>
-                <h2>Owner controls</h2>
-                <p className="sub">These only stop payouts or return funds to the owner. {!isOwner && "Owner wallet only; anyone can deposit."}</p>
+            <div className="card dash-card">
+              <div className="dash-card-head">
+                <h2>Activity <span className="fine mono">{recent.length}</span></h2>
+                <Link href="/activity" className="fine">All</Link>
+              </div>
+              <ul className="lines dash-list">
+                {recent.map((r) => (
+                  <li key={`${r.tx}-${r.label}`} className="line">
+                    <span>{r.label}</span>
+                    <span className="mono">
+                      {r.amount !== undefined ? usd(r.amount, token.decimals) : ""}{" "}
+                      {net.hasExplorer && (
+                        <a href={txUrl(r.tx)} target="_blank" rel="noreferrer" aria-label={`${r.label} on the explorer`}>↗</a>
+                      )}
+                    </span>
+                  </li>
+                ))}
+                {!events.isLoading && recent.length === 0 && <li className="line fine">None yet</li>}
+              </ul>
+            </div>
+
+            <div className="card dash-card">
+              <div className="dash-card-head">
+                <h2>Controls</h2>
+                <span className="fine mono">wallet {walletBal.data !== undefined ? usd(walletBal.data, token.decimals) : "—"}</span>
               </div>
               <label className="field">
-                Amount ({token.symbol}) · you have {walletBal.data !== undefined ? usd(walletBal.data, token.decimals) : "—"}
+                <span className="stat-label">Amount · {token.symbol}</span>
                 <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
               </label>
-              <div className="actions">
+              <div className="dash-actions">
                 <button className="btn small" disabled={!onChain || Boolean(busy)} onClick={() => run("deposit")}>
                   {busy === "deposit" ? "Depositing…" : "Deposit"}
                 </button>
                 <button className="btn small secondary" disabled={!onChain || !isOwner || Boolean(busy)} onClick={() => run("withdraw")}>
-                  {busy === "withdraw" ? "Withdrawing…" : "Withdraw to owner"}
+                  {busy === "withdraw" ? "Withdrawing…" : "Withdraw"}
                 </button>
                 {s.paused ? (
                   <button className="btn small secondary" disabled={!onChain || !isOwner || Boolean(busy) || s.revoked} onClick={() => run("unpause")}>
@@ -211,28 +207,43 @@ export default function TreasuryPage() {
                   </button>
                 ) : (
                   <button className="btn small warn" disabled={!onChain || !isOwner || Boolean(busy) || s.revoked} onClick={() => run("pause")}>
-                    {busy === "pause" ? "Pausing…" : "Pause payouts"}
+                    {busy === "pause" ? "Pausing…" : "Pause"}
                   </button>
                 )}
                 <button className="btn small ghost" disabled={!onChain || !isOwner || Boolean(busy) || s.revoked} onClick={() => run("revoke")}>
-                  {busy === "revoke" ? "Revoking…" : "Revoke for good"}
+                  {busy === "revoke" ? "Revoking…" : "Revoke"}
                 </button>
               </div>
+              {blocked && <div className="notice warn">{blocked}</div>}
               {msg && (
                 <div className={`notice ${msg.kind}`} role={msg.kind === "bad" ? "alert" : "status"}>
                   <span>{msg.text}</span>
                   {msg.hash && <TxLink hash={msg.hash} />}
                 </div>
               )}
-              <p className="fine mono">
-                owner {short(s.owner)} · root {short(s.merkleRoot)} · {s.nonce.toString()} approvals used
-              </p>
             </div>
           </div>
-        </section>
+        </>
       )}
     </div>
   );
+}
+
+interface ActivityRow { label: string; amount?: bigint; tx: Hash }
+
+function activityRow(l: TreasuryLog): ActivityRow | null {
+  const tx = l.transactionHash;
+  switch (l.eventName) {
+    case "PayoutExecuted": return { label: "Payout", amount: l.args.amount, tx };
+    case "Deposited": return { label: "Deposit", amount: l.args.amount, tx };
+    case "Withdrawn": return { label: "Withdraw", amount: l.args.amount, tx };
+    case "PayeeSet": return { label: l.args.allowed ? "Payee added" : "Payee removed", tx };
+    case "LimitsSet": return { label: "Limits changed", tx };
+    case "RootRotated": return { label: l.args.treeCount === 0 ? "Keys installed" : "Keys rotated", tx };
+    case "Paused": return { label: l.args.paused ? "Paused" : "Unpaused", tx };
+    case "Revoked": return { label: "Revoked", amount: l.args.returned, tx };
+    default: return null;
+  }
 }
 
 /** First-run checklist for a new owner. Every tick comes from the chain (or this browser's drill log), never from clicks. */
@@ -249,7 +260,7 @@ function Checklist({ balance, payees, payouts, drills }: { balance: bigint; paye
   return (
     <section className="card checklist" aria-label="Get started">
       <div className="checklist-head">
-        <b>Get started</b>
+        <b>Setup</b>
         <div className="checklist-bar" aria-hidden>
           <span style={{ width: `${((items.length - left) / items.length) * 100}%` }} />
         </div>

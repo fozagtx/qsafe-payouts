@@ -698,3 +698,31 @@ pre.code code { background: none; border: 0; padding: 0; color: inherit; }
 .notice .btn:not(.secondary):not(.ghost) { color: var(--paper); }
 .notice .btn.secondary { color: var(--ink); }
 .verdict-box .linklike { align-self: flex-start; }
+
+/* Dashboard: data cards only, fits one laptop screen, lists scroll inside their card. */
+.dash { display: flex; flex-direction: column; gap: 12px; height: calc(100dvh - 80px); min-height: 520px; padding-top: 4px; padding-bottom: 16px; }
+.app-body .dash-head { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; flex: none; padding: 14px 0 0; margin: 0; }
+.dash-head h1 { font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: -0.03em; line-height: 1; margin: 0 6px 0 0; }
+.dash-head-cta { margin-left: auto; }
+.dash-status { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--hair-soft); color: var(--ink-2); }
+.dash-status--active { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+.dash-status--paused, .dash-status--blocked, .dash-status--revoked { color: var(--red, #b42318); border-color: currentColor; }
+.dash .checklist { margin: 0; flex: none; }
+.dash-stats { flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dash-stats .stat { padding: 14px 16px; }
+.dash-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 12px; }
+.dash-card { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; padding: 16px 18px !important; margin: 0 !important; }
+.dash-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
+.app-body .dash-card-head h2 { font-size: 15px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.dash-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 !important; padding: 0 !important; list-style: none; }
+.dash-list .line { margin: 0 !important; }
+.dash-list .line { padding: 8px 0; }
+.dash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dash-actions .btn { justify-content: center; }
+.dash .start-card { gap: 14px; }
+@media (max-width: 960px) {
+  .dash { height: auto; min-height: 0; }
+  .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-main { grid-template-columns: 1fr; }
+  .dash-list { max-height: 220px; }
+}

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="QSafe Payouts logo" width="120"></p>
+
 # QSafe Payouts
 
 **Even if a quantum computer steals your ECDSA key, your tUSD8 treasury cannot be drained, because every payout also needs a one-time hash-based signature.**
