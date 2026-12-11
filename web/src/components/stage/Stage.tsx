@@ -40,27 +40,27 @@ const SCENES: Scene[] = [
 const LENGTH = 23;
 const MOBILE = 0.64;
 
-/** Background palettes along the timeline: [screen, top colour, bottom colour, ring colour]. */
-const PALETTE: [number, string, string, string][] = [
-  [0, "#0a0f1f", "#1b2752", "#9cb8e0"],
-  [2, "#0b1324", "#243a5e", "#9cb8e0"],
-  [4, "#16080d", "#5a1d18", "#ff8a6b"],
-  [6, "#27467f", "#2f5596", "#c9dcf5"],
-  [9, "#070b16", "#131b35", "#8fa7d6"],
-  [13.5, "#0c2419", "#1d4a36", "#8fe0b4"],
-  [15.5, "#100f33", "#2a2a6b", "#b3a8ff"],
-  [17.5, "#08202a", "#14485a", "#86d4e6"],
-  [21, "#0a0f1f", "#1b2752", "#9cb8e0"],
+/** Ribbon path along the timeline: [screen, centre (fraction of height), amplitude, speed]. It moves out of the way of text. */
+const RIBBON: [number, number, number, number][] = [
+  [0, 0.6, 1.0, 1],
+  [2, 0.56, 1.0, 1],
+  [4, 0.52, 1.3, 1.8],
+  [6, 0.84, 0.45, 1],
+  [9, 0.64, 0.55, 1],
+  [13.5, 0.5, 1.0, 1],
+  [17.5, 0.5, 1.0, 1],
+  [21, 0.55, 0.9, 1],
 ];
+/** Ribbon colours (from the twisting-ribbon component): face, then three fold colours it cycles through. */
+const FACE = [255, 60, 10];
+const FOLDS = [[180, 255, 0], [60, 80, 255], [0, 220, 255]];
+const PAPER = "#f3f1eb";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const map = (v: number, a: number, b: number) => (b <= a ? (v >= a ? 1 : 0) : clamp((v - a) / (b - a)));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const mix = (a: string, b: string, t: number) => {
-  const [x, y] = [hex(a), hex(b)];
-  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(" ")})`;
-};
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerpRgb = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
 
 const BEATS = [
   {
@@ -163,34 +163,71 @@ export function Stage({ d }: { d: StageData }) {
     const ctaIo = new IntersectionObserver(([e]) => cta.classList.toggle("docked", e.intersectionRatio > 0.55), { threshold: [0, 0.55, 1] });
     ctaIo.observe(cta);
 
+    // Twisting ribbon (ported from VengeanceUI's twisting-ribbon): a flat band whose width follows
+    // cos(twist), so it shows its face, folds edge-on, and turns over. Scroll advances the twist.
+    let clock = 0, lastT = 0;
     const paint = (s: number, t: number) => {
-      let i = 0;
-      while (i < PALETTE.length - 2 && s / f >= PALETTE[i + 1][0]) i++;
-      const [s0, a0, b0, r0] = PALETTE[i];
-      const [s1, a1, b1, r1] = PALETTE[i + 1];
-      const k = ease(map(s / f, s0, s1));
-      const w = canvas.width, h = canvas.height;
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, mix(a0, a1, k));
-      g.addColorStop(1, mix(b0, b1, k));
-      ctx.fillStyle = g;
+      const w = canvas.width / dpr, h = canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = PAPER;
       ctx.fillRect(0, 0, w, h);
-      // Two wave sources: their rings cross into an interference pattern.
-      ctx.strokeStyle = mix(r0, r1, k);
-      ctx.lineWidth = 1 * dpr;
-      const gap = 34 * dpr;
-      const phase = ((s * 46 + (reduce ? 0 : t * 0.006)) * dpr) % gap;
-      const sources: [number, number][] = [[w * 0.28, h * 0.62], [w * 0.74, h * 0.38]];
-      const maxR = Math.hypot(w, h);
-      for (const [cx, cy] of sources) {
-        for (let r = phase; r < maxR; r += gap) {
-          ctx.globalAlpha = 0.11 * (1 - r / maxR);
+
+      let i = 0;
+      while (i < RIBBON.length - 2 && s / f >= RIBBON[i + 1][0]) i++;
+      const [s0, c0, a0, v0] = RIBBON[i];
+      const [s1, c1, a1, v1] = RIBBON[i + 1];
+      const k = ease(map(s / f, s0, s1));
+      const cy = lerp(c0, c1, k) * h, amp = lerp(a0, a1, k) * Math.min(1, h / 760), speed = lerp(v0, v1, k);
+      if (!reduce) clock += Math.min(50, t - lastT) * 0.0011 * speed;
+      lastT = t;
+      const time = clock + s * 0.9;
+
+      const n = w < 700 ? 220 : 380;
+      const half = w < 700 ? 13 : 20;
+      const tops: number[] = [], bots: number[] = [], twists: number[] = [], xs: number[] = [], ys: number[] = [];
+      for (let j = 0; j <= n; j++) {
+        const p = j / n;
+        xs.push(p * w * 1.4 - w * 0.2);
+        ys.push(cy + Math.sin(p * Math.PI * 3.5 + time * 0.7) * 110 * amp + Math.sin(p * Math.PI * 7 + time * 1.1) * 30 * amp);
+      }
+      for (let j = 0; j <= n; j++) {
+        const a = Math.max(0, j - 1), b = Math.min(n, j + 1);
+        const dx = xs[b] - xs[a], dy = ys[b] - ys[a], len = Math.hypot(dx, dy) || 1;
+        const tw = Math.cos((j / n) * Math.PI * 6 + time * 0.5);
+        const ww = half * tw; // sign flips with the twist
+        twists.push(tw);
+        tops.push(xs[j] - (dy / len) * ww, ys[j] + (dx / len) * ww);
+        bots.push(xs[j] + (dy / len) * ww, ys[j] - (dx / len) * ww);
+      }
+      const quad = (j: number, ox: number, oy: number) => {
+        ctx.beginPath();
+        ctx.moveTo(tops[j * 2] + ox, tops[j * 2 + 1] + oy);
+        ctx.lineTo(tops[j * 2 + 2] + ox, tops[j * 2 + 3] + oy);
+        ctx.lineTo(bots[j * 2 + 2] + ox, bots[j * 2 + 3] + oy);
+        ctx.lineTo(bots[j * 2] + ox, bots[j * 2 + 1] + oy);
+        ctx.closePath();
+        ctx.fill();
+      };
+      ctx.fillStyle = "rgba(80, 60, 40, 0.06)";
+      for (let j = 0; j < n; j++) quad(j, 4, 7);
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.09)";
+      for (let j = 0; j < n; j++) {
+        const cyc = ((((j / n) * 2 + time * 0.3) % 1) + 1) % 1;
+        const seg = Math.min(2, Math.floor(cyc * 3));
+        const fold = lerpRgb(FOLDS[seg], FOLDS[(seg + 1) % 3], cyc * 3 - seg);
+        const [r, g, b] = lerpRgb(fold, FACE, Math.pow(Math.abs(twists[j]), 1.2));
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        quad(j, 0, 0);
+        if (Math.abs(twists[j]) > 0.08) {
           ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.moveTo(tops[j * 2], tops[j * 2 + 1]);
+          ctx.lineTo(tops[j * 2 + 2], tops[j * 2 + 3]);
+          ctx.moveTo(bots[j * 2], bots[j * 2 + 1]);
+          ctx.lineTo(bots[j * 2 + 2], bots[j * 2 + 3]);
           ctx.stroke();
         }
       }
-      ctx.globalAlpha = 1;
     };
 
     let lastY = scrollY, shown = false, raf = 0;
@@ -312,6 +349,7 @@ export function Stage({ d }: { d: StageData }) {
 
             {/* 1 · hero */}
             <div className="st-layer st-hero" data-scene="hero">
+              <div className="st-scrim" />
               <header className="st-topbar">
                 <Link href="/" className="st-brand"><Mark size={24} /> QSafe Payouts</Link>
                 <nav className="st-toplinks" aria-label="Main">
@@ -412,6 +450,7 @@ export function Stage({ d }: { d: StageData }) {
 
             {/* 6 · beats: how one payout is approved */}
             <div className="st-layer st-beats" data-scene="beats">
+              <div className="st-scrim" />
               <div className="st-beat-copies">
                 {BEATS.map((b, i) => (
                   <div key={b.title} className="st-beat-copy" data-beat={i}>
@@ -437,6 +476,7 @@ export function Stage({ d }: { d: StageData }) {
 
             {/* 7 · device: the attack, played back from the chain */}
             <div className="st-layer st-device-scene" data-scene="device">
+              <div className="st-scrim" />
               <div className="st-device-copy">
                 <p className="st-eyebrow">The attack drill</p>
                 <h2 className="st-scene-title">We gave a thief the owner&apos;s key. It still failed, on-chain.</h2>
