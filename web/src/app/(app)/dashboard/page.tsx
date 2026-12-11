@@ -73,12 +73,12 @@ export default function TreasuryPage() {
 
   if (!treasury) {
     return (
-      <main className="shell">
+      <div className="shell">
         <div className="card empty">
           No treasury configured for {net.label}. Deploy one (<code>make keygen && make deploy-aevum</code>) and set{" "}
           <code>NEXT_PUBLIC_TREASURY_{net.key.toUpperCase()}</code> in <code>web/.env.local</code>.
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -86,14 +86,13 @@ export default function TreasuryPage() {
   const status = !s ? "…" : s.revoked ? "Revoked" : s.paused ? "Paused" : blocked ? "Blocked" : "Active";
 
   return (
-    <main className="shell">
+    <div className="shell">
       <section className="page-head">
         <div>
           <p className="eyebrow">Treasury · {net.label}</p>
-          <h1>Payouts a stolen key can&apos;t drain</h1>
+          <h1>Treasury</h1>
           <p className="lede">
-            Every payout from this tUSD8 treasury needs the owner&apos;s wallet signature <strong>and</strong> a one-time, hash-based
-            signature that a quantum computer can&apos;t forge. <Link href="/drill">See it stop a Q-Day attack →</Link>
+            Each payout needs your wallet and a one-time quantum-safe key. <Link href="/drill">Run the Q-Day drill →</Link>
           </p>
         </div>
         <div className="score">
@@ -117,7 +116,7 @@ export default function TreasuryPage() {
             <div className="stat">
               <div className="stat-label">Available today</div>
               <div className="stat-value">{usd(s.availableToday, token.decimals)}</div>
-              <div className="stat-sub">of {usd(s.dailyCap, token.decimals)} daily cap · resets 00:00 UTC</div>
+              <div className="stat-sub">of {usd(s.dailyCap, token.decimals)} · resets 00:00 UTC</div>
             </div>
             <div className="stat">
               <div className="stat-label">Per-payout cap</div>
@@ -127,13 +126,13 @@ export default function TreasuryPage() {
             <div className="stat">
               <div className="stat-label">Policy expires</div>
               <div className="stat-value" style={{ fontSize: 16 }}>{dateTime(s.expiresAt)}</div>
-              <div className="stat-sub">no payouts after this</div>
+              <div className="stat-sub">payouts stop after</div>
             </div>
             <div className="stat">
               <div className="stat-label">One-time keys</div>
               <div className="stat-value">{usableLeaves(s)} left</div>
               <Leaves nextLeaf={s.nextLeaf} />
-              <div className="stat-sub">tree #{s.treeCount + 1} · last key reserved for rotation</div>
+              <div className="stat-sub">tree #{s.treeCount + 1} · last one rotates</div>
             </div>
           </div>
 
@@ -142,7 +141,7 @@ export default function TreasuryPage() {
           <div className="grid-2">
             <div className="card">
               <h2>Allowlisted payees</h2>
-              <p className="sub">Payouts can only go here. Adding a payee needs hybrid approval on <Link href="/setup">Keys &amp; policy</Link>.</p>
+              <p className="sub">The only addresses payouts can reach. <Link href="/setup">Add a payee</Link></p>
               {events.isLoading ? (
                 <p className="fine">Reading events…</p>
               ) : payees.length === 0 ? (
@@ -151,8 +150,8 @@ export default function TreasuryPage() {
                 <ul className="lines" style={{ listStyle: "none", padding: 0 }}>
                   {payees.map((p) => (
                     <li key={p} className="line mono">
-                      <span>{p}</span>
-                      <Link href={`/payouts?payee=${p}`}>Pay</Link>
+                      <span title={p}>{short(p, 10, 8)}</span>
+                      <Link href={`/payouts?payee=${p}`} aria-label={`Pay ${p}`}>Pay</Link>
                     </li>
                   ))}
                 </ul>
@@ -162,13 +161,10 @@ export default function TreasuryPage() {
             <div className="card stack">
               <div>
                 <h2>Owner controls</h2>
-                <p className="sub">
-                  Plain wallet transactions. They can only stop payouts or send funds back to the owner, so a stolen key gains nothing from them.
-                  {!isOwner && " Connect the owner wallet to use them; anyone can deposit."}
-                </p>
+                <p className="sub">These only stop payouts or return funds to the owner. {!isOwner && "Owner wallet only; anyone can deposit."}</p>
               </div>
               <label className="field">
-                Amount ({token.symbol}) · wallet balance {walletBal.data !== undefined ? usd(walletBal.data, token.decimals) : "—"}
+                Amount ({token.symbol}) · you have {walletBal.data !== undefined ? usd(walletBal.data, token.decimals) : "—"}
                 <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
               </label>
               <div className="actions">
@@ -191,25 +187,19 @@ export default function TreasuryPage() {
                   {busy === "revoke" ? "Revoking…" : "Revoke for good"}
                 </button>
               </div>
-              {!isConnected && <p className="fine">Connect a wallet to deposit or use the owner controls.</p>}
               {msg && (
                 <div className={`notice ${msg.kind}`} role={msg.kind === "bad" ? "alert" : "status"}>
                   <span>{msg.text}</span>
                   {msg.hash && <TxLink hash={msg.hash} />}
                 </div>
               )}
-              <dl className="kv" style={{ fontSize: 13 }}>
-                <dt>Owner</dt>
-                <dd className="mono">{short(s.owner, 10, 8)}</dd>
-                <dt>Key tree root</dt>
-                <dd className="mono">{short(s.merkleRoot, 10, 8)}</dd>
-                <dt>Approvals used</dt>
-                <dd>{s.nonce.toString()}</dd>
-              </dl>
+              <p className="fine mono">
+                owner {short(s.owner)} · root {short(s.merkleRoot)} · {s.nonce.toString()} approvals used
+              </p>
             </div>
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

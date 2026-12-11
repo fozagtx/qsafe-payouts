@@ -218,8 +218,8 @@ export default async function LandingPage() {
             <Split lead="Stablecoin payouts" tail="that survive Q-Day." />
           </h1>
           <p className="lp-sub lp-rise d2">
-            QSafe Payouts is a tUSD8 treasury on QDay Aevum where every payout needs the owner&apos;s wallet signature and a one-time,
-            hash-based WOTS+ signature. A quantum computer can steal the first. It can&apos;t forge the second.
+            Every tUSD8 payout needs your wallet signature and a one-time hash-based key. A quantum computer can steal the first, not the
+            second.
           </p>
           <div className="lp-actions lp-rise d3">
             <OpenAppButton className="lp-btn lp-btn--ink" />

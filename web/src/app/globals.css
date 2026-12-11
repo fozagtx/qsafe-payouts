@@ -568,3 +568,51 @@ pre.code code { background: none; border: 0; padding: 0; color: inherit; }
   .docs-toc { display: none; }
   .score { align-items: flex-start; text-align: left; }
 }
+
+/* ======================================================================
+   App density: every app page fits a laptop screen (1280×720) without
+   scrolling. Short header, tighter cards, no footer.
+   ====================================================================== */
+.app-body { padding-bottom: 24px; }
+.app-body .shell { padding: 0; }
+.app-body .page-head { padding: 22px 0 16px; gap: 16px; align-items: center; }
+.app-body .page-head > div:first-child { flex-basis: 360px; }
+.app-body .page-head h1 { font-size: clamp(28px, 2.6vw, 36px); max-width: none; margin: 0 0 4px; line-height: 1.05; }
+.app-body .page-head .lede, .app-body .page-head p { font-size: 14px; }
+.app-body .score { gap: 2px; }
+.app-body .score-num { font-size: clamp(24px, 2.2vw, 30px); }
+.app-body .card { padding: 18px 20px; }
+.app-body .card h2 { font-size: 22px; }
+.app-body .stack { gap: 12px; }
+.app-body .grid-2 { gap: 12px; }
+.app-body .stat { padding: 14px 16px; }
+.app-body .stat-value { font-size: 20px; margin-top: 4px; }
+.app-body .headline h1, .app-body .headline h2 { font-size: clamp(22px, 2vw, 28px); }
+.app-top { height: 56px; }
+
+/* Keyboard focus that is always visible (WCAG 2.4.7). */
+.app a:focus-visible, .app button:focus-visible, .app select:focus-visible, .app input:focus-visible,
+.lp a:focus-visible, .lp button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 880px) {
+  .app-body .page-head { padding-top: 16px; }
+  .app-body .score { align-items: flex-start; flex-direction: row; gap: 10px; align-items: baseline; }
+  .app-top { padding: 0 14px; gap: 10px; }
+}
+@media (max-width: 560px) {
+  .app-body .stats { grid-template-columns: 1fr 1fr; }
+  .app-body .stats .stat:last-child { grid-column: 1 / -1; }
+  .app-body .actions .btn { flex: 1 1 auto; }
+  .app-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app, .side, .side-toggle, .lp-reveal { transition: none !important; animation: none !important; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.inline-form { display: flex; gap: 8px; align-items: stretch; }
+.inline-form .field { flex: 1; }
+.setup-grid { align-items: stretch; }
+.app-body .stack > .btn { align-self: flex-start; }
+@media (max-width: 560px) { .form-row.three { grid-template-columns: 1fr 1fr; } }

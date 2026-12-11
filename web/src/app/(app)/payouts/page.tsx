@@ -183,12 +183,12 @@ function Payouts() {
   }
 
   return (
-    <main className="shell">
+    <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Payouts · hybrid approval</p>
-          <h1>Pay a vendor or contractor</h1>
-          <p className="lede">Two signatures from you, no gas. The contract checks both before a single tUSD8 moves.</p>
+          <h1>New payout</h1>
+          <p className="lede">Two signatures from you, no gas.</p>
         </div>
         {s && (
           <div className="score">
@@ -345,6 +345,6 @@ function Payouts() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

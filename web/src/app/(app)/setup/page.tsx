@@ -221,15 +221,12 @@ export default function SetupPage() {
   }
 
   return (
-    <main className="shell">
+    <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Keys &amp; policy</p>
-          <h1>One-time keys and the rules they guard</h1>
-          <p className="lede">
-            Your one-time WOTS+ keys live in this browser and in your backup file. Only their Merkle root is on-chain. Loosening any rule
-            needs one of them, so a stolen wallet key can&apos;t.
-          </p>
+          <h1>Keys &amp; policy</h1>
+          <p className="lede">Keys stay in this browser and your backup. Loosening any rule needs one.</p>
         </div>
       </div>
 
@@ -254,15 +251,15 @@ export default function SetupPage() {
           </p>
         </div>
       ) : (
-        <div className="stack">
+        <div className="grid-2 setup-grid">
           <section className="card stack">
-            <h2>1 · Keys in this browser</h2>
+            <h2>Keys in this browser</h2>
             {s && (
               <div className={`notice ${haveKeys ? "good" : "warn"}`}>
                 <span>
                   {haveKeys
-                    ? `Loaded. They match the on-chain root ${short(s.merkleRoot, 10, 8)}. ${usableLeaves(s)} one-time keys left for payouts and changes.`
-                    : `This browser has no keys for root ${short(s.merkleRoot, 10, 8)}. Load the seed backup made at deploy (examples/keys/qsafe-keys.json or a downloaded backup).`}
+                    ? `Loaded · match root ${short(s.merkleRoot)} · ${usableLeaves(s)} left.`
+                    : `No keys for root ${short(s.merkleRoot)}. Load your seed backup.`}
                 </span>
                 <Leaves nextLeaf={s.nextLeaf} />
               </div>
@@ -280,73 +277,70 @@ export default function SetupPage() {
                 Download backup
               </button>
             </div>
-            <p className="fine">The backup holds your secret master seed. Anyone with it AND your wallet key can approve payouts. Keep it offline.</p>
+            <p className="fine">The backup holds your secret seed. Keep it offline.</p>
             <Result msg={keyMsg} />
           </section>
 
-          <div className="grid-2">
-            <section className="card stack">
-              <h2>2 · Payee allowlist</h2>
-              <p className="sub">Adding a payee uses one one-time key. Removing one only needs your wallet.</p>
-              <label className="field">
-                New payee address
-                <input value={newPayee} placeholder="0x…" onChange={(e) => setNewPayee(e.target.value.trim())} />
-              </label>
-              <button className="btn" disabled={!canHybrid || !isAddress(newPayee) || Boolean(busy)} onClick={addPayee}>
-                {busy === "payee" ? "Approving…" : "Add with hybrid approval"}
-              </button>
-              {hybridHint && <p className="fine">{hybridHint}</p>}
-              <ul className="lines" style={{ listStyle: "none", padding: 0 }}>
-                {payees.map((p) => (
-                  <li key={p} className="line mono">
-                    <span>{short(p, 10, 8)}</span>
-                    <button className="btn small ghost" disabled={!onChain || !isOwner || Boolean(busy)} onClick={() => removePayee(p)}>
-                      {busy === `rm:${p}` ? "Removing…" : "Remove"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <Result msg={payeeMsg} />
-            </section>
-
-            <section className="card stack">
-              <h2>3 · Caps and expiry</h2>
-              <p className="sub">Lowering caps or shortening expiry needs only your wallet. Any increase needs a one-time key.</p>
-              <div className="form-row">
-                <label className="field">
-                  Per payout ({token.symbol})
-                  <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value.replace(/[^\d.]/g, ""))} />
-                </label>
-                <label className="field">
-                  Per day ({token.symbol})
-                  <input inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value.replace(/[^\d.]/g, ""))} />
-                </label>
-                <label className="field">
-                  Expires in (days)
-                  <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/[^\d.]/g, ""))} />
-                </label>
-              </div>
-              <button className="btn" disabled={!onChain || !isOwner || Boolean(busy) || !s || s.revoked} onClick={saveLimits}>
-                {busy === "limits" ? "Saving…" : "Save policy"}
-              </button>
-              <Result msg={limitMsg} />
-            </section>
-          </div>
-
           <section className="card stack">
-            <h2>4 · Rotate to a new key tree</h2>
-            <p className="sub">
-              When keys run low, generate 16 new ones. The current tree approves the switch with its reserved last key, so you can never get
-              locked out. The new backup downloads before anything is sent.
-            </p>
-            <button className="btn" disabled={!canHybrid || Boolean(busy)} onClick={rotate}>
+            <h2>Rotate keys</h2>
+            <p className="sub">Make 16 new keys. The reserved last key approves the switch, so you can&apos;t get locked out.</p>
+            <button className="btn small" disabled={!canHybrid || Boolean(busy)} onClick={rotate}>
               {busy === "rotate" ? "Rotating…" : "Generate and rotate"}
             </button>
-            {fresh && <p className="fine mono">New root {fresh.root}</p>}
+            {fresh && <p className="fine mono">New root {short(fresh.root, 10, 8)}</p>}
             <Result msg={rotMsg} />
+          </section>
+
+          <section className="card stack">
+            <h2>Payees</h2>
+            <p className="sub">Adding uses a one-time key. Removing needs only your wallet.</p>
+            <div className="inline-form">
+              <label className="field">
+                <span className="sr-only">New payee address</span>
+                <input value={newPayee} placeholder="0x… new payee" aria-label="New payee address" onChange={(e) => setNewPayee(e.target.value.trim())} />
+              </label>
+              <button className="btn small" disabled={!canHybrid || !isAddress(newPayee) || Boolean(busy)} onClick={addPayee}>
+                {busy === "payee" ? "Approving…" : "Add"}
+              </button>
+            </div>
+            {hybridHint && <p className="fine">{hybridHint}</p>}
+            <ul className="lines" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {payees.map((p) => (
+                <li key={p} className="line mono">
+                  <span title={p}>{short(p, 10, 8)}</span>
+                  <button className="btn small ghost" aria-label={`Remove ${p}`} disabled={!onChain || !isOwner || Boolean(busy)} onClick={() => removePayee(p)}>
+                    {busy === `rm:${p}` ? "Removing…" : "Remove"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Result msg={payeeMsg} />
+          </section>
+
+          <section className="card stack">
+            <h2>Caps and expiry</h2>
+            <p className="sub">Lowering needs only your wallet. Raising needs a one-time key.</p>
+            <div className="form-row three">
+              <label className="field">
+                Per payout
+                <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value.replace(/[^\d.]/g, ""))} />
+              </label>
+              <label className="field">
+                Per day
+                <input inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value.replace(/[^\d.]/g, ""))} />
+              </label>
+              <label className="field">
+                Expires (days)
+                <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/[^\d.]/g, ""))} />
+              </label>
+            </div>
+            <button className="btn small" disabled={!onChain || !isOwner || Boolean(busy) || !s || s.revoked} onClick={saveLimits}>
+              {busy === "limits" ? "Saving…" : `Save policy (${token.symbol})`}
+            </button>
+            <Result msg={limitMsg} />
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

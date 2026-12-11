@@ -106,15 +106,12 @@ export default function DrillPage() {
           : blocked;
 
   return (
-    <main className="shell">
+    <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Q-Day drill · two real transactions on {net.label}</p>
-          <h1>A quantum computer just recovered the owner&apos;s key</h1>
-          <p className="lede">
-            The attacker can now produce a perfect ECDSA signature for the treasury owner. Watch what happens when they try to drain it, and
-            then what happens when the real owner pays.
-          </p>
+          <h1>Q-Day drill</h1>
+          <p className="lede">An attacker holds the owner&apos;s ECDSA key. Watch the drain fail, then the real payout succeed.</p>
         </div>
       </div>
 
@@ -204,6 +201,6 @@ export default function DrillPage() {
           <li>The owner-only shortcuts can&apos;t help either: adding a payee, raising a cap or rotating keys with ECDSA alone reverts with <code>NeedsHybridApproval</code>.</li>
         </ul>
       </div>
-    </main>
+    </div>
   );
 }

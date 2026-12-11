@@ -26,12 +26,12 @@ function Code({ children }: { children: string }) {
 
 export default function DocsPage() {
   return (
-    <main className="shell">
+    <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Docs</p>
           <h1>How QSafe Payouts works</h1>
-          <p className="lede">A tUSD8 treasury on QDay Aevum that a quantum attacker holding the owner&apos;s ECDSA key still can&apos;t drain.</p>
+          <p className="lede">A tUSD8 treasury a stolen ECDSA key can&apos;t drain.</p>
         </div>
         <a className="btn secondary" href={repoUrl} target="_blank" rel="noreferrer">
           <GitHubIcon />
@@ -189,6 +189,6 @@ pnpm example payout-gasless && pnpm example drill
           </section>
         </article>
       </div>
-    </main>
+    </div>
   );
 }

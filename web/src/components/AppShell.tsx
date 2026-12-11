@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <path d="M9.5 4.5v15" />
             </svg>
           </button>
-          <h1 className="app-title">{title}</h1>
+          <p className="app-title">{title}</p>
           <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
         </header>
         {switchingTo && (
@@ -173,10 +173,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main className="app-body">{children}</main>
-        <footer className="app-foot">
-          Payouts need the owner&apos;s wallet signature and a one-time WOTS+ signature, both checked by QSafeTreasury on QDay Aevum. Every
-          figure is read from the chain. Testnet software with test tokens only.
-        </footer>
       </div>
     </div>
   );

@@ -28,7 +28,7 @@ export default function ReceiptPage() {
   }, [payoutId, valid]);
 
   return (
-    <main className="shell" style={{ maxWidth: 720 }}>
+    <div className="shell" style={{ maxWidth: 720 }}>
       <div className="page-head">
         <div>
           <p className="eyebrow">Receipt</p>
@@ -85,6 +85,6 @@ export default function ReceiptPage() {
           {memo && <p className="fine">The memo is kept in this browser only; it is not on-chain.</p>}
         </section>
       )}
-    </main>
+    </div>
   );
 }

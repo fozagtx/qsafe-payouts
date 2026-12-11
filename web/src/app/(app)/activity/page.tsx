@@ -84,12 +84,12 @@ export default function ActivityPage() {
   rows.sort((a, b) => (a.block === b.block ? 0 : a.block > b.block ? -1 : 1));
 
   return (
-    <main className="shell">
+    <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Audit trail</p>
           <h1>Activity</h1>
-          <p className="lede">Every payout, deposit, key use, policy change and blocked attempt, newest first.</p>
+          <p className="lede">Payouts, deposits, key uses and blocked attempts, newest first.</p>
         </div>
         {events.data && (
           <div className="score">
@@ -135,6 +135,6 @@ export default function ActivityPage() {
           )}
         </section>
       )}
-    </main>
+    </div>
   );
 }
