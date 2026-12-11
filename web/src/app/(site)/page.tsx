@@ -38,7 +38,7 @@ function LiveBoard({ d }: { d: LandingData }) {
     <div className="lp-board">
       <div className="lp-board-head">
         <span>
-          <span className="lp-ticker-dot" aria-hidden /> Live from QSafeTreasury
+          {d.live && <span className="lp-ticker-dot" aria-hidden />} {d.live ? "Live from QSafeTreasury" : "QSafeTreasury activity"}
         </span>
         <Link href="/activity">All activity →</Link>
       </div>
@@ -57,7 +57,7 @@ function LiveBoard({ d }: { d: LandingData }) {
           {d.rows.length === 0 && (
             <tr>
               <td colSpan={6} className="lp-empty">
-                No treasury activity on this network yet. The first payout shows up here, read from the chain.
+                {d.live ? "No activity yet. The first payout will show up here, read from the chain." : "Not deployed to QDay Aevum testnet yet. Real transactions will show up here once it is."}
               </td>
             </tr>
           )}
@@ -105,7 +105,7 @@ function ApprovalMock() {
     <div className="lp-mock">
       <div className="lp-mock-head">
         <span>Payout · 250.00 tUSD8 → 0x7bF8…39E8</span>
-        <span className="lp-chip lp-chip--good">2 of 2 approvals</span>
+        <span className="lp-chip">example</span>
       </div>
       <div className="lp-receipt">
         {steps.map(([k, v]) => (
@@ -161,7 +161,7 @@ function PolicyMock() {
     <div className="lp-mock">
       <div className="lp-mock-head">
         <span>Treasury policy</span>
-        <span className="lp-chip lp-chip--good">on chain</span>
+        <span className="lp-chip">example</span>
       </div>
       <div className="lp-receipt">
         {rows.map(([k, v]) => (
@@ -210,8 +210,8 @@ export default async function LandingPage() {
       <AuroraHero className="lp-hero" id="top">
         <div className="lp-hero-center">
           <Link href="/drill" className="lp-badge lp-rise">
-            <span className="lp-badge-tag">Live</span>
-            {d.payouts} hybrid payout{d.payouts === 1 ? "" : "s"} on {d.network}
+            <span className="lp-badge-tag">{d.live ? "Live" : "Testnet"}</span>
+            {d.live ? `${d.payouts} hybrid payout${d.payouts === 1 ? "" : "s"} on ${d.network}` : "Built for QDay Aevum testnet"}
             <span aria-hidden>→</span>
           </Link>
           <h1 className="lp-rise d1">
@@ -250,6 +250,7 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {d.live && (
         <section className="lp-stats" aria-label="On chain now">
           <div>
             <b>{usd(d.balance)}</b>
@@ -268,6 +269,7 @@ export default async function LandingPage() {
             <span>one-time keys spent, each exactly once</span>
           </div>
         </section>
+        )}
 
         <section className="lp-sect lp-reveal" id="how">
           <p className="lp-kicker">The problem, told plainly</p>
@@ -310,7 +312,7 @@ export default async function LandingPage() {
               <div className="lp-when">→</div>
               <div className="lp-good-col">
                 <b className="lp-big lp-big--good">0 tUSD8</b>
-                <p>moved by the attacker, checked by the contract, not by us</p>
+                <p>moved by the attacker: the contract rejects the drain</p>
               </div>
             </div>
           </div>
@@ -422,7 +424,7 @@ export default async function LandingPage() {
             </div>
             <div>
               <b>~360k</b>
-              <span>gas to verify a hybrid payout on Aevum</span>
+              <span>gas per hybrid payout, measured in our fork tests</span>
             </div>
           </div>
         </div>

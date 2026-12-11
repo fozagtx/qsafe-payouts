@@ -13,6 +13,8 @@ export interface LandingRow {
 }
 
 export interface LandingData {
+  /** True only when the figures were read from the real QDay Aevum testnet. Local forks never count. */
+  live: boolean;
   network: string;
   chainId: number;
   treasury?: Address;
@@ -30,10 +32,12 @@ export interface LandingData {
 export async function landingData(): Promise<LandingData> {
   const net = defaultNetwork;
   const empty: LandingData = {
+    live: false,
     network: net.chain.name, chainId: net.chain.id, treasury: net.treasury, hasExplorer: net.hasExplorer,
     balance: 0n, payouts: 0, paidOut: 0n, keysUsed: 0, payees: 0, perPayoutCap: 0n, rows: [],
   };
-  if (!net.treasury) return empty;
+  // Numbers from a local fork are test runs on this machine, not public data: never show them on the landing page.
+  if (net.key !== "aevum" || !net.treasury) return empty;
   try {
     const client = createPublicClient({ chain: net.chain, transport: http(undefined, { timeout: 8_000 }) });
     const address = net.treasury;
@@ -84,7 +88,7 @@ export async function landingData(): Promise<LandingData> {
       }
     }
     return {
-      ...empty, balance, perPayoutCap, payouts, paidOut, keysUsed,
+      ...empty, live: true, balance, perPayoutCap, payouts, paidOut, keysUsed,
       payees: [...allowed.values()].filter(Boolean).length,
       rows: rows.reverse(),
     };
